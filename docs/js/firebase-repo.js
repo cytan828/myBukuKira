@@ -44,6 +44,7 @@ import {
 let appInstance = null;
 let authInstance = null;
 let dbInstance = null;
+let pendingSignOutCleanup = null;
 
 function randomIdHex(len = 16) {
   const bytes = new Uint8Array(Math.ceil(len / 2));
@@ -56,6 +57,14 @@ function randomIdHex(len = 16) {
 }
 
 export async function initFirebaseClients() {
+  if (pendingSignOutCleanup) {
+    try {
+      await pendingSignOutCleanup;
+    } catch {
+      // Ignore best-effort cleanup errors
+    }
+  }
+
   const cfg = getActiveFirebaseConfig();
   if (!isFirebaseWebConfigured(cfg)) {
     return { ready: false, reason: 'CONFIG_REQUIRED' };
@@ -104,6 +113,7 @@ export function observeAuth(callback) {
 }
 
 export async function signInWithGoogleWeb({ forceRedirect = false } = {}) {
+  await initFirebaseClients();
   const { auth } = getClients();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
@@ -131,15 +141,26 @@ export async function signInWithGoogleWeb({ forceRedirect = false } = {}) {
 }
 
 export async function signOutWeb() {
-  const { auth, db } = getClients();
-  await fbSignOut(auth);
-  try {
-    await terminate(db);
-    await clearIndexedDbPersistence(db);
+  if (!authInstance) return;
+  await fbSignOut(authInstance);
+  if (dbInstance) {
+    const oldDb = dbInstance;
     dbInstance = null;
-  } catch {
-    // Persistence cleanup is best-effort
+    pendingSignOutCleanup = (async () => {
+      try {
+        await terminate(oldDb);
+        await clearIndexedDbPersistence(oldDb);
+      } catch {
+        // Persistence cleanup is best-effort (e.g. if another tab is open)
+      }
+    })();
+    try {
+      await pendingSignOutCleanup;
+    } finally {
+      pendingSignOutCleanup = null;
+    }
   }
+  await initFirebaseClients();
 }
 
 // ---- Snapshot Mappers ----
@@ -449,7 +470,13 @@ export async function verifyAndActivateBusinessAccess(uid, businessIdInput, lice
     devices.some((d) => d.installationId === installId)
   );
   await setActiveBusinessId(uid, businessId);
-  return { businessId, licence, installationId: installId };
+  const [bizSnap, updatedDevSnap] = await Promise.all([
+    getDoc(doc(db, 'businesses', businessId)),
+    getDocs(collection(db, 'licences', businessId, 'devices'))
+  ]);
+  const workspace = snapToWorkspace(bizSnap);
+  const updatedDevices = updatedDevSnap.docs.map(snapToDevice).filter(Boolean);
+  return { businessId, workspace, licence, devices: updatedDevices, installationId: installId };
 }
 
 export async function registerCurrentDevice(uid, businessId) {

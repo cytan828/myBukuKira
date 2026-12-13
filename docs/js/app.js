@@ -449,11 +449,14 @@ async function handleSignedInUser(user) {
   }
 
   state.installationId = getOrCreateInstallationId(user.uid);
+  await repo.initFirebaseClients();
+  if (state.user?.uid !== user.uid) return;
   try {
     await repo.ensureUserProfile(user.uid, user.email || '', user.displayName || '');
   } catch (err) {
     console.warn('ensureUserProfile:', err?.message || err);
   }
+  if (state.user?.uid !== user.uid) return;
 
   unsubProfile = repo.observeUserProfile(
     user.uid,
@@ -1908,6 +1911,8 @@ document.addEventListener('click', async (e) => {
       case 'sign-out':
         state.modal = null;
         state.forceOnboarding = false;
+        state.errorMessage = null;
+        clearUserObservers();
         await repo.signOutWeb();
         break;
       case 'set-onboarding-tab':
@@ -2202,7 +2207,7 @@ document.addEventListener('submit', async (e) => {
   const s = uiStrings(state.language);
   try {
     if (e.target.id === 'onboard-create-form') {
-      await repo.createBusinessWorkspace(state.user.uid, {
+      const newBizId = await repo.createBusinessWorkspace(state.user.uid, {
         businessName: document.getElementById('ob-biz-name').value,
         businessRegNo: document.getElementById('ob-reg-no').value,
         businessType: document.getElementById('ob-biz-type').value,
@@ -2214,28 +2219,61 @@ document.addEventListener('submit', async (e) => {
       });
       state.forceOnboarding = false;
       state.errorMessage = null;
+      if (newBizId) {
+        state.profile = { ...(state.profile || {}), activeBusinessId: newBizId };
+      }
+      syncActiveWorkspaceFromState();
+      render();
       showToast('Ruang kerja baharu dicipta!');
     } else if (e.target.id === 'onboard-invite-form') {
-      await repo.redeemInviteCode(state.user.uid, document.getElementById('ob-invite-code').value);
+      const joinedBizId = await repo.redeemInviteCode(state.user.uid, document.getElementById('ob-invite-code').value);
       state.forceOnboarding = false;
       state.errorMessage = null;
+      if (joinedBizId) {
+        state.profile = { ...(state.profile || {}), activeBusinessId: joinedBizId };
+      }
+      syncActiveWorkspaceFromState();
+      render();
       showToast('Berjaya menyertai ruang kerja!');
     } else if (e.target.id === 'onboard-activate-form') {
-      await repo.verifyAndActivateBusinessAccess(
+      const activated = await repo.verifyAndActivateBusinessAccess(
         state.user.uid,
         document.getElementById('ob-act-biz-id').value,
         document.getElementById('ob-act-key').value
       );
       state.forceOnboarding = false;
       state.errorMessage = null;
+      state.profile = { ...(state.profile || {}), activeBusinessId: activated.businessId };
+      if (activated.installationId) {
+        state.installationId = activated.installationId;
+      }
+      if (activated.workspace && !state.businesses.some((b) => b.id === activated.workspace.id)) {
+        state.businesses = [...state.businesses, activated.workspace];
+      }
+      syncActiveWorkspaceFromState();
+      state.licence = activated.licence;
+      state.devices = activated.devices;
+      render();
       showToast('Lesen & pelayar disahkan!');
     } else if (e.target.id === 'gate-activate-form') {
-      await repo.verifyAndActivateBusinessAccess(
+      const activated = await repo.verifyAndActivateBusinessAccess(
         state.user.uid,
         document.getElementById('gate-biz-id').value,
         document.getElementById('gate-licence-key').value
       );
+      state.forceOnboarding = false;
       state.errorMessage = null;
+      state.profile = { ...(state.profile || {}), activeBusinessId: activated.businessId };
+      if (activated.installationId) {
+        state.installationId = activated.installationId;
+      }
+      if (activated.workspace && !state.businesses.some((b) => b.id === activated.workspace.id)) {
+        state.businesses = [...state.businesses, activated.workspace];
+      }
+      syncActiveWorkspaceFromState();
+      state.licence = activated.licence;
+      state.devices = activated.devices;
+      render();
       showToast('Pelayar diaktifkan!');
     } else if (e.target.id === 'tx-form') {
       const m = state.modal;
