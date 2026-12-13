@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,7 +59,6 @@ import com.example.localization.BukuKiraStrings
 import com.example.model.BusinessWorkspace
 import com.example.model.FinancialStats
 import com.example.model.LanguageCode
-import com.example.model.OwnerPrivateInfo
 import com.example.model.StatementRow
 import com.example.model.StatementType
 import com.example.model.TeamRole
@@ -83,7 +81,6 @@ fun StatementsScreen(
   availableYears: List<String>,
   language: LanguageCode,
   currentUserRole: TeamRole,
-  ownerPrivateInfo: OwnerPrivateInfo? = null,
   onSelectYear: (String) -> Unit,
   onOpenClosingStock: () -> Unit,
   onOpenBeginningBalances: () -> Unit,
@@ -163,7 +160,7 @@ fun StatementsScreen(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
               Text(
-                if (canEditBalances) "Ubah / Semak" else "Lihat",
+                if (canEditBalances) strings.editOrReview else strings.viewOnly,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = IndigoAccent
@@ -288,13 +285,6 @@ fun StatementsScreen(
               StatementSectionCard(section = section, rows = rows, currency = workspace.currency)
             }
           }
-          item {
-            OwnerSignatureCard(
-              ownerName = workspace.ownerName,
-              ownerIdNumber = ownerPrivateInfo?.ownerIdNumber,
-              labels = labels
-            )
-          }
         }
         1 -> {
           val grouped = stats.rows.filter {
@@ -304,13 +294,6 @@ fun StatementsScreen(
             item {
               StatementSectionCard(section = section, rows = rows, currency = workspace.currency)
             }
-          }
-          item {
-            OwnerSignatureCard(
-              ownerName = workspace.ownerName,
-              ownerIdNumber = ownerPrivateInfo?.ownerIdNumber,
-              labels = labels
-            )
           }
         }
         else -> {
@@ -554,69 +537,6 @@ private fun StatementSectionCard(
             )
           }
         }
-      }
-    }
-  }
-}
-
-@Composable
-private fun OwnerSignatureCard(
-  ownerName: String,
-  ownerIdNumber: String?,
-  labels: BukuKiraStrings.StatementLabelSet
-) {
-  Card(
-    modifier = Modifier.fillMaxWidth().testTag("owner_signature_card"),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-  ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(16.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.Bottom
-    ) {
-      Column(
-        modifier = Modifier.weight(1f).padding(end = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-      ) {
-        Text(
-          text = labels.preparedCertifiedBy,
-          style = MaterialTheme.typography.bodySmall,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-          text = ownerName.trim().ifEmpty { "-" },
-          style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-        val cleanId = ownerIdNumber?.trim().orEmpty()
-        if (cleanId.isNotEmpty()) {
-          Text(
-            text = "${labels.ownerIdNoLabel} $cleanId",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-        }
-      }
-      Column(
-        horizontalAlignment = Alignment.End
-      ) {
-        Spacer(Modifier.height(18.dp))
-        HorizontalDivider(
-          modifier = Modifier.width(135.dp),
-          thickness = 1.dp,
-          color = MaterialTheme.colorScheme.outline
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-          text = labels.ownerSignatureLabel,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          textAlign = TextAlign.End
-        )
       }
     }
   }

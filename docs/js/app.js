@@ -339,6 +339,13 @@ function currentUserRole() {
   return ws.memberRoles?.[uid] || 'STAFF';
 }
 
+function roleDisplayLabel(role, s) {
+  const norm = String(role || 'STAFF').toUpperCase();
+  if (norm === 'OWNER') return s.roleOwnerLabel;
+  if (norm === 'ACCOUNTANT') return s.roleAccountantLabel;
+  return s.roleStaffLabel;
+}
+
 function clearWorkspaceObservers() {
   unsubLicence?.();
   unsubDevices?.();
@@ -848,11 +855,19 @@ function renderRecordsTab(ws, s, role, isOperational) {
     </div>
 
     <div class="grid-2">
-      <button class="btn btn-primary" ${isOperational ? '' : 'disabled'} data-action="open-tx-modal" data-tx-type="IN">
-        + ${escapeHtml(s.moneyIn)}
+      <button class="home-action-box in" ${isOperational ? '' : 'disabled'} data-action="open-tx-modal" data-tx-type="IN">
+        <span class="home-action-icon">${ICONS.plusCircle}</span>
+        <div>
+          <div class="home-action-title">${escapeHtml(s.moneyIn)}</div>
+          <div class="home-action-sub">${escapeHtml(s.moneyInSub)}</div>
+        </div>
       </button>
-      <button class="btn btn-coral" ${isOperational ? '' : 'disabled'} data-action="open-tx-modal" data-tx-type="OUT">
-        - ${escapeHtml(s.moneyOut)}
+      <button class="home-action-box out" ${isOperational ? '' : 'disabled'} data-action="open-tx-modal" data-tx-type="OUT">
+        <span class="home-action-icon">${ICONS.minusCircle}</span>
+        <div>
+          <div class="home-action-title">${escapeHtml(s.moneyOut)}</div>
+          <div class="home-action-sub">${escapeHtml(s.moneyOutSub)}</div>
+        </div>
       </button>
     </div>
 
@@ -993,23 +1008,6 @@ function renderStatementsTab(ws, stats, s, role, isOperational) {
   const canEditAccounting = isOperational && (role === 'OWNER' || role === 'ACCOUNTANT');
   const closing = getClosingStock(Number.parseInt(state.selectedYear, 10) || 2026, ws.closingStockByYear, ws.beginningBalances);
   const stmtLabels = statementLabels(state.language);
-  const ownerNameText = String(ws.ownerName || '').trim() || '-';
-  const ownerIdText = String(state.ownerPrivateInfo?.ownerIdNumber || '').trim();
-  const ownerSignatureCard = `
-    <div class="card owner-sign-card">
-      <div class="owner-sign-box">
-        <div class="owner-sign-left">
-          <div class="owner-sign-label">${escapeHtml(stmtLabels.preparedCertifiedBy)}</div>
-          <div class="owner-sign-name">${escapeHtml(ownerNameText)}</div>
-          ${ownerIdText ? `<div class="owner-sign-id">${escapeHtml(stmtLabels.ownerIdNoLabel)} ${escapeHtml(ownerIdText)}</div>` : ''}
-        </div>
-        <div class="owner-sign-right">
-          <div class="owner-sign-line"></div>
-          <div class="owner-sign-caption">${escapeHtml(stmtLabels.ownerSignatureLabel)}</div>
-        </div>
-      </div>
-    </div>
-  `;
 
   let stmtContent = '';
   if (state.statementTab === 'pnl' || state.statementTab === 'bs') {
@@ -1035,7 +1033,7 @@ function renderStatementsTab(ws, stats, s, role, isOperational) {
         `;
       })
       .join('');
-    stmtContent = `<div class="card">${rowsHtml}</div>${ownerSignatureCard}`;
+    stmtContent = `<div class="card">${rowsHtml}</div>`;
   } else {
     const ledgerEntries = Object.entries(stats.ledgers || {});
     stmtContent =
@@ -1097,7 +1095,7 @@ function renderStatementsTab(ws, stats, s, role, isOperational) {
     <div class="row-between">
       <h2 style="margin:0;font-size:20px;">${escapeHtml(s.navStatements)}</h2>
       <span class="badge ${stats.isBalanced ? 'badge-sync-ok' : 'badge-sync-pending'}" style="font-size:12px;">
-        ${stats.isBalanced ? 'Balanced' : `Diff: ${formatCurrency(ws.currency, stats.balanceDifference)}`}
+        ${stats.isBalanced ? escapeHtml(stmtLabels.balanced) : `${escapeHtml(s.diffPrefix)}: ${escapeHtml(formatCurrency(ws.currency, stats.balanceDifference))}`}
       </span>
     </div>
 
@@ -1194,7 +1192,7 @@ function renderWorkspaceShell() {
           <div class="top-actions">
             <button class="icon-btn" title="${escapeHtml(s.licenceTitle)}" data-action="open-licence-modal">${ICONS.key}</button>
             <button class="icon-btn" title="${escapeHtml(s.teamTitle)}" data-action="open-team-modal">${ICONS.group}</button>
-            <button class="icon-btn" title="Language" data-action="open-language-modal">${ICONS.lang}</button>
+            <button class="icon-btn" title="${escapeHtml(s.languageLabel)}" data-action="open-language-modal">${ICONS.lang}</button>
             <button class="icon-btn" title="${escapeHtml(s.settingsTitle)}" data-action="open-settings-modal">${ICONS.settings}</button>
           </div>
         </div>
@@ -1272,7 +1270,7 @@ function renderModal() {
                 <span class="tx-title-badge ${isOut ? 'out' : 'in'}">${isOut ? '&minus;' : '+'}</span>
                 <div class="modal-title">${escapeHtml(title)}</div>
               </div>
-              <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close" style="background:var(--bg);border-radius:50%;min-width:38px;min-height:38px;">${ICONS.close}</button>
+              <button type="button" class="icon-btn" data-action="close-modal" aria-label="${escapeHtml(s.closeLabel)}" style="background:var(--bg);border-radius:50%;min-width:38px;min-height:38px;">${ICONS.close}</button>
             </div>
             <button type="submit" form="tx-form" class="btn ${isOut ? 'btn-coral' : 'btn-primary'} save-frozen-btn">
               ${escapeHtml(ml.saveRecord)}
@@ -1320,17 +1318,23 @@ function renderModal() {
                 isDisposal
                   ? `
                 <div class="card" style="background:var(--surface-alt);padding:12px;display:flex;flex-direction:column;gap:8px;">
-                  <div style="font-weight:700;font-size:13px;color:var(--emerald);">Maklumat Pelupusan Aset</div>
+                  <div style="font-weight:700;font-size:13px;color:var(--emerald);">${escapeHtml(s.assetDisposalInfoTitle)}</div>
                   <div class="chip-row">
-                    ${['equipment', 'landBuilding', 'vehicles', 'otherNonCurrent', 'investments']
+                    ${[
+                      ['equipment', s.bbEquipment],
+                      ['landBuilding', s.bbLandBuilding],
+                      ['vehicles', s.bbVehicles],
+                      ['otherNonCurrent', s.bbOtherNonCurrent],
+                      ['investments', s.bbInvestments]
+                    ]
                       .map(
-                        (at) =>
-                          `<button type="button" class="chip ${at === disposalType ? 'active' : ''}" data-action="modal-disposal-type" data-asset-type="${at}">${at}</button>`
+                        ([at, atLabel]) =>
+                          `<button type="button" class="chip ${at === disposalType ? 'active' : ''}" data-action="modal-disposal-type" data-asset-type="${at}">${escapeHtml(atLabel)}</button>`
                       )
                       .join('')}
                   </div>
                   <div class="field">
-                    <label>Kos Asal Aset (${escapeHtml(ws.currency)}) *</label>
+                    <label>${escapeHtml(s.assetOriginalCostLabel)} (${escapeHtml(ws.currency)}) *</label>
                     <input class="input" id="tx-disposal-cost" type="number" step="0.01" min="0.01" value="${escapeHtml(m.disposalAssetCost || '')}" required />
                   </div>
                 </div>
@@ -1398,26 +1402,10 @@ function renderModal() {
               <div class="modal-title" style="font-size:20px;">${escapeHtml(title)}</div>
               <div class="credit-modal-sub">${escapeHtml(subtitle)}</div>
             </div>
-            <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close" style="background:var(--bg);border-radius:50%;min-width:38px;min-height:38px;">${ICONS.close}</button>
+            <button type="button" class="icon-btn" data-action="close-modal" aria-label="${escapeHtml(s.closeLabel)}" style="background:var(--bg);border-radius:50%;min-width:38px;min-height:38px;">${ICONS.close}</button>
           </div>
           <div class="modal-body" data-modal-type="${escapeHtml(m.type)}" style="padding-top:10px;">
             <form id="credit-form" style="display:flex;flex-direction:column;gap:12px;">
-              ${
-                txType === 'CREDIT_PURCHASE'
-                  ? `
-                <div class="field">
-                  <label>Item Belian Kredit</label>
-                  <div class="chip-row">
-                    ${CREDIT_PURCHASE_OPTIONS.map((opt) => {
-                      const lbl = lang === 'en' ? opt.labelEn : lang === 'zh' ? opt.labelZh : opt.labelMs;
-                      return `<button type="button" class="chip ${opt.id === selectedOpt ? 'active' : ''}" data-action="modal-credit-opt" data-opt-id="${opt.id}">${escapeHtml(lbl)}</button>`;
-                    }).join('')}
-                  </div>
-                </div>
-              `
-                  : ''
-              }
-
               <div class="field">
                 <label>${escapeHtml(partyLabel)}</label>
                 <input class="input" id="cr-party" placeholder="${escapeHtml(partyLabel)}" maxlength="120" style="border:2px solid var(--emerald-bright);" />
@@ -1425,7 +1413,7 @@ function renderModal() {
 
               <div class="grid-2">
                 <div class="field">
-                  <label>${escapeHtml(lang === 'en' ? 'Date' : lang === 'zh' ? '日期' : 'Tarikh')}</label>
+                  <label>${escapeHtml(s.dateLabel)}</label>
                   <input class="input" id="cr-date" type="date" value="${todayIso()}" required />
                 </div>
                 <div class="field">
@@ -1433,6 +1421,22 @@ function renderModal() {
                   <input class="input" id="cr-invoice" placeholder="INV-001" maxlength="60" />
                 </div>
               </div>
+
+              ${
+                txType === 'CREDIT_PURCHASE'
+                  ? `
+                <div class="field">
+                  <label>${escapeHtml(s.creditPurchaseItemLabel)}</label>
+                  <select class="select" id="cr-purchase-opt">
+                    ${CREDIT_PURCHASE_OPTIONS.map((opt) => {
+                      const lbl = lang === 'en' ? opt.labelEn : lang === 'zh' ? opt.labelZh : opt.labelMs;
+                      return `<option value="${escapeHtml(opt.id)}" ${opt.id === selectedOpt ? 'selected' : ''}>${escapeHtml(lbl)}</option>`;
+                    }).join('')}
+                  </select>
+                </div>
+              `
+                  : ''
+              }
 
               <div class="field">
                 <label>${escapeHtml(s.creditAmountLabel)} (${escapeHtml(ws.currency)})</label>
@@ -1443,7 +1447,7 @@ function renderModal() {
 
               <div class="field">
                 <label>${escapeHtml(s.detailsNoteOptionalLabel)}</label>
-                <textarea class="textarea" id="cr-note" placeholder="${escapeHtml(s.creditNotePlaceholder)}" maxlength="500"></textarea>
+                <textarea class="textarea" id="cr-note" rows="2" placeholder="${escapeHtml(s.creditNotePlaceholder)}" maxlength="500"></textarea>
               </div>
 
               <div class="credit-notice-amber">
@@ -1464,7 +1468,7 @@ function renderModal() {
     content = `
       <form id="closing-stock-form" style="display:flex;flex-direction:column;gap:12px;">
         <div class="field">
-          <label>Nilai Stok Akhir (${escapeHtml(ws.currency)})</label>
+          <label>${escapeHtml(s.closingStockAmountLabel)} (${escapeHtml(ws.currency)})</label>
           <input class="input" id="cs-amount" type="number" step="0.01" min="0" value="${curVal.toFixed(2)}" required />
         </div>
         <div class="grid-2">
@@ -1475,45 +1479,94 @@ function renderModal() {
     `;
   } else if (m.type === 'beginningBalances') {
     const bb = defaultBeginningBalances(ws.beginningBalances);
-    const fields = [
-      ['openingStock', 'Stok Awal'],
-      ['cash', 'Tunai'],
-      ['bank', 'Bank'],
-      ['tradeDebtors', 'Penghutang Dagangan'],
-      ['otherDebtors', 'Penghutang Lain'],
-      ['otherCurrent', 'Aset Semasa Lain'],
-      ['landBuilding', 'Tanah & Bangunan'],
-      ['equipment', 'Loji & Jentera'],
-      ['vehicles', 'Kenderaan'],
-      ['otherNonCurrent', 'Aset Bukan Semasa Lain'],
-      ['investments', 'Pelaburan'],
-      ['loans', 'Pinjaman & Overdraf'],
-      ['tradeCreditors', 'Pemiutang Dagangan'],
-      ['otherCreditors', 'Pemiutang Lain'],
-      ['capital', 'Akaun Modal'],
-      ['broughtForward', 'Untung Bawa Hadapan']
+    const categories = [
+      {
+        heading: s.bbCatAssets,
+        fields: [
+          ['openingStock', s.bbOpeningStock],
+          ['cash', s.bbCash],
+          ['bank', s.bbBank],
+          ['tradeDebtors', s.bbTradeDebtors],
+          ['otherDebtors', s.bbOtherDebtors],
+          ['otherCurrent', s.bbOtherCurrent],
+          ['landBuilding', s.bbLandBuilding],
+          ['equipment', s.bbEquipment],
+          ['vehicles', s.bbVehicles],
+          ['otherNonCurrent', s.bbOtherNonCurrent],
+          ['investments', s.bbInvestments]
+        ]
+      },
+      {
+        heading: s.bbCatLiabilities,
+        fields: [
+          ['loans', s.bbLoans],
+          ['tradeCreditors', s.bbTradeCreditors],
+          ['otherCreditors', s.bbOtherCreditors]
+        ]
+      },
+      {
+        heading: s.bbCatEquity,
+        fields: [
+          ['capital', s.bbCapital],
+          ['broughtForward', s.bbBroughtForward]
+        ]
+      }
     ];
     title = s.beginningBalances;
     content = `
       <form id="bb-form" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="text-muted" style="font-size:12.5px;">Baki permulaan akaun kunci kira-kira (${escapeHtml(ws.currency)})</div>
-        <div class="grid-2">
-          ${fields
-            .map(
-              ([k, lbl]) => `
-            <div class="field">
-              <label>${escapeHtml(lbl)}</label>
-              <input class="input" name="${k}" type="number" step="0.01" value="${bb[k] ? bb[k].toFixed(2) : ''}" placeholder="0.00" />
-            </div>
-          `
-            )
-            .join('')}
-        </div>
+        <div class="text-muted" style="font-size:12.5px;">${escapeHtml(s.bbSubtitle)} (${escapeHtml(ws.currency)})</div>
+        ${categories
+          .map(
+            (cat) => `
+          <div class="bb-section-title">${escapeHtml(cat.heading)}</div>
+          <div class="grid-2">
+            ${cat.fields
+              .map(
+                ([k, lbl]) => `
+              <div class="field">
+                <label>${escapeHtml(lbl)}</label>
+                <input class="input" name="${k}" type="number" step="0.01" value="${bb[k] ? bb[k].toFixed(2) : ''}" placeholder="0.00" />
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+          )
+          .join('')}
         <div class="grid-2" style="margin-top:6px;">
           <button type="button" class="btn btn-outline" data-action="close-modal">${escapeHtml(s.cancel)}</button>
           <button type="submit" class="btn btn-primary">${escapeHtml(s.save)}</button>
         </div>
       </form>
+    `;
+  } else if (m.type === 'confirmDeleteTx') {
+    const tx = state.transactions.find((t) => t.id === m.txId);
+    title = s.deleteConfirmTitle;
+    const summaryLine = tx
+      ? `${localizedCategoryLabel(tx.categoryId, lang)} • ${tx.date} • ${formatCurrency(ws.currency, tx.amount)}`
+      : '';
+    content = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        ${
+          tx
+            ? `<div class="card" style="background:var(--surface-alt);padding:12px;">
+                <div style="font-weight:700;font-size:14px;">${escapeHtml(summaryLine)}</div>
+                ${
+                  tx.partyName || tx.note
+                    ? `<div class="text-muted" style="font-size:12.5px;margin-top:4px;">${escapeHtml([tx.partyName, tx.note].filter(Boolean).join(' — '))}</div>`
+                    : ''
+                }
+              </div>`
+            : ''
+        }
+        <div style="font-size:14px;line-height:1.5;color:var(--text);">${escapeHtml(s.deleteConfirmMessage)}</div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-outline" data-action="close-modal">${escapeHtml(s.cancel)}</button>
+          <button type="button" class="btn btn-coral" data-action="confirm-delete-tx" data-id="${escapeHtml(m.txId)}">${escapeHtml(s.delete)}</button>
+        </div>
+      </div>
     `;
   } else if (m.type === 'settings') {
     const priv = state.ownerPrivateInfo || {};
@@ -1523,7 +1576,7 @@ function renderModal() {
         state.businesses.length > 1
           ? `
         <div class="field">
-          <label>Tukar Ruang Kerja</label>
+          <label>${escapeHtml(s.switchWorkspace)}</label>
           <div class="chip-row">
             ${state.businesses
               .map(
@@ -1536,17 +1589,17 @@ function renderModal() {
       `
           : ''
       }
-      <button type="button" class="btn btn-outline btn-full" data-action="open-onboarding">+ Cipta / Sertai / Aktifkan Perniagaan Lain</button>
+      <button type="button" class="btn btn-outline btn-full" data-action="open-onboarding">${escapeHtml(s.createJoinActivateBiz)}</button>
       <div class="divider"></div>
       <form id="settings-form" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="field"><label>Nama Perniagaan</label><input class="input" id="set-name" value="${escapeHtml(ws.businessName)}" ${isOwner ? '' : 'disabled'} required /></div>
-        <div class="field"><label>No. Pendaftaran (SSM)</label><input class="input" id="set-reg" value="${escapeHtml(ws.businessRegNo)}" ${isOwner ? '' : 'disabled'} /></div>
-        <div class="field"><label>Jenis Perniagaan</label><input class="input" id="set-type" value="${escapeHtml(ws.businessType)}" ${isOwner ? '' : 'disabled'} /></div>
-        <div class="field"><label>Alamat</label><input class="input" id="set-addr" value="${escapeHtml(ws.businessAddress)}" ${isOwner ? '' : 'disabled'} /></div>
-        <div class="field"><label>Nama Pemilik</label><input class="input" id="set-owner" value="${escapeHtml(ws.ownerName)}" ${isOwner ? '' : 'disabled'} required /></div>
+        <div class="field"><label>${escapeHtml(s.businessNameLabel)}</label><input class="input" id="set-name" value="${escapeHtml(ws.businessName)}" ${isOwner ? '' : 'disabled'} required /></div>
+        <div class="field"><label>${escapeHtml(s.ssmRegNoLabel)}</label><input class="input" id="set-reg" value="${escapeHtml(ws.businessRegNo)}" ${isOwner ? '' : 'disabled'} /></div>
+        <div class="field"><label>${escapeHtml(s.businessTypeLabel)}</label><input class="input" id="set-type" value="${escapeHtml(ws.businessType)}" ${isOwner ? '' : 'disabled'} /></div>
+        <div class="field"><label>${escapeHtml(s.businessAddressLabel)}</label><input class="input" id="set-addr" value="${escapeHtml(ws.businessAddress)}" ${isOwner ? '' : 'disabled'} /></div>
+        <div class="field"><label>${escapeHtml(s.ownerNameLabel)}</label><input class="input" id="set-owner" value="${escapeHtml(ws.ownerName)}" ${isOwner ? '' : 'disabled'} required /></div>
         <div class="grid-2">
           <div class="field">
-            <label>Mata Wang</label>
+            <label>${escapeHtml(s.currencyLabel)}</label>
             <select class="select" id="set-currency" ${isOwner ? '' : 'disabled'}>
               ${['RM', 'SGD', 'USD', 'Rp']
                 .map((c) => `<option value="${c}" ${ws.currency === c ? 'selected' : ''}>${c}</option>`)
@@ -1559,11 +1612,11 @@ function renderModal() {
           isOwner
             ? `
           <div class="divider"></div>
-          <div style="font-weight:700;font-size:13px;color:var(--emerald);">Maklumat Peribadi Pemilik (Sulit — Pemilik Sahaja)</div>
-          <div class="field"><label>No. KP / Pengenalan</label><input class="input" id="set-priv-ic" value="${escapeHtml(priv.ownerIdNumber || '')}" /></div>
-          <div class="field"><label>No. Telefon</label><input class="input" id="set-priv-phone" value="${escapeHtml(priv.ownerPhone || '')}" /></div>
-          <div class="field"><label>E-mel Pemilik</label><input class="input" id="set-priv-email" value="${escapeHtml(priv.ownerEmail || '')}" /></div>
-          <button type="button" class="btn btn-outline btn-full" data-action="load-sample-data">Muatkan Rekod Contoh Kedai Kopi (2026)</button>
+          <div style="font-weight:700;font-size:13px;color:var(--emerald);">${escapeHtml(s.ownerPrivateSection)}</div>
+          <div class="field"><label>${escapeHtml(s.ownerIdInputLabel)}</label><input class="input" id="set-priv-ic" value="${escapeHtml(priv.ownerIdNumber || '')}" /></div>
+          <div class="field"><label>${escapeHtml(s.ownerPhoneInputLabel)}</label><input class="input" id="set-priv-phone" value="${escapeHtml(priv.ownerPhone || '')}" /></div>
+          <div class="field"><label>${escapeHtml(s.ownerEmailInputLabel)}</label><input class="input" id="set-priv-email" value="${escapeHtml(priv.ownerEmail || '')}" /></div>
+          <button type="button" class="btn btn-outline btn-full" data-action="load-sample-data">${escapeHtml(s.loadSampleRecordsBtn)}</button>
           <button type="submit" class="btn btn-primary btn-full">${escapeHtml(s.save)}</button>
         `
             : ''
@@ -1576,7 +1629,7 @@ function renderModal() {
     const inviteRole = m.inviteRole || 'STAFF';
     title = s.teamTitle;
     content = `
-      <div class="text-muted" style="font-size:13px;">Ahli pasukan (${ws.memberUids.length} / ${ws.maxMembers})</div>
+      <div class="text-muted" style="font-size:13px;">${escapeHtml(s.teamMembersLabel)} (${ws.memberUids.length} / ${ws.maxMembers})</div>
       ${ws.memberUids
         .map((muid) => {
           const r = ws.memberRoles?.[muid] || 'STAFF';
@@ -1584,17 +1637,17 @@ function renderModal() {
           <div class="card" style="padding:12px;">
             <div class="row-between">
               <div style="min-width:0;">
-                <div style="font-weight:600;font-size:13px;word-break:break-all;">${escapeHtml(muid)}${muid === uid ? ' (Anda)' : ''}</div>
-                <div style="font-size:11.5px;color:var(--emerald);font-weight:700;">${escapeHtml(r)}</div>
+                <div style="font-weight:600;font-size:13px;word-break:break-all;">${escapeHtml(muid)}${muid === uid ? ` ${escapeHtml(s.youTag)}` : ''}</div>
+                <div style="font-size:11.5px;color:var(--emerald);font-weight:700;">${escapeHtml(roleDisplayLabel(r, s))}</div>
               </div>
               ${
                 isOwner && muid !== ws.ownerId
                   ? `
                 <div style="display:flex;align-items:center;gap:4px;">
                   <button class="btn btn-ghost btn-sm" data-action="toggle-member-role" data-uid="${escapeHtml(muid)}" data-next-role="${r === 'STAFF' ? 'ACCOUNTANT' : 'STAFF'}">
-                    ${r === 'STAFF' ? 'Jadikan Akauntan' : 'Jadikan Staf'}
+                    ${escapeHtml(r === 'STAFF' ? s.makeAccountant : s.makeStaff)}
                   </button>
-                  <button class="icon-btn" style="color:var(--coral);" data-action="remove-member" data-uid="${escapeHtml(muid)}">${ICONS.trash}</button>
+                  <button class="icon-btn" style="color:var(--coral);" title="${escapeHtml(s.delete)}" data-action="remove-member" data-uid="${escapeHtml(muid)}">${ICONS.trash}</button>
                 </div>
               `
                   : ''
@@ -1608,18 +1661,18 @@ function renderModal() {
         isOwner
           ? `
         <div class="divider"></div>
-        <div style="font-weight:700;font-size:13.5px;">Jana Kod Jemputan Sekali Guna (Sah 3 Hari)</div>
+        <div style="font-weight:700;font-size:13.5px;">${escapeHtml(s.generateInviteHint)}</div>
         <div class="chip-row">
-          <button type="button" class="chip ${inviteRole === 'STAFF' ? 'active' : ''}" data-action="set-invite-role" data-role="STAFF">STAFF</button>
-          <button type="button" class="chip ${inviteRole === 'ACCOUNTANT' ? 'active' : ''}" data-action="set-invite-role" data-role="ACCOUNTANT">ACCOUNTANT</button>
+          <button type="button" class="chip ${inviteRole === 'STAFF' ? 'active' : ''}" data-action="set-invite-role" data-role="STAFF">${escapeHtml(roleDisplayLabel('STAFF', s))}</button>
+          <button type="button" class="chip ${inviteRole === 'ACCOUNTANT' ? 'active' : ''}" data-action="set-invite-role" data-role="ACCOUNTANT">${escapeHtml(roleDisplayLabel('ACCOUNTANT', s))}</button>
         </div>
-        <button type="button" class="btn btn-primary btn-full" data-action="generate-invite" data-role="${inviteRole}">Jana Kod Jemputan</button>
+        <button type="button" class="btn btn-primary btn-full" data-action="generate-invite" data-role="${inviteRole}">${escapeHtml(s.generateInviteBtn)}</button>
         ${
           state.generatedInviteCode
             ? `
           <div class="banner banner-info">
             <div style="min-width:0;">
-              <div style="font-size:11px;">Kod Jemputan Baharu:</div>
+              <div style="font-size:11px;">${escapeHtml(s.newInviteCodeLabel)}</div>
               <strong style="word-break:break-all;">${escapeHtml(state.generatedInviteCode)}</strong>
             </div>
             <button type="button" class="icon-btn" data-action="copy-text" data-text="${escapeHtml(state.generatedInviteCode)}">${ICONS.copy}</button>
@@ -1627,7 +1680,7 @@ function renderModal() {
         `
             : ''
         }
-        <button type="button" class="btn btn-outline btn-full" data-action="sync-team-access">Segerak Akses Rekod Kepada Semua Ahli</button>
+        <button type="button" class="btn btn-outline btn-full" data-action="sync-team-access">${escapeHtml(s.syncTeamAccessBtn)}</button>
       `
           : ''
       }
@@ -1648,32 +1701,32 @@ function renderModal() {
     content = `
       <div class="card" style="background:var(--surface-alt);">
         <div class="row-between">
-          <div style="font-size:13px;word-break:break-all;"><strong>Business ID:</strong> ${escapeHtml(ws.id)}</div>
+          <div style="font-size:13px;word-break:break-all;"><strong>${escapeHtml(s.businessIdLabel)}:</strong> ${escapeHtml(ws.id)}</div>
           <button class="icon-btn" data-action="copy-text" data-text="${escapeHtml(ws.id)}">${ICONS.copy}</button>
         </div>
         ${
           lic
             ? `
           <div class="row-between">
-            <div style="font-size:14px;word-break:break-all;"><strong>Licence Key:</strong> ${escapeHtml(lic.licenceKey)}</div>
+            <div style="font-size:14px;word-break:break-all;"><strong>${escapeHtml(s.licenceKeyLabel)}:</strong> ${escapeHtml(lic.licenceKey)}</div>
             <button class="icon-btn" data-action="copy-text" data-text="${escapeHtml(lic.licenceKey)}">${ICONS.copy}</button>
           </div>
           <div style="font-weight:700;font-size:13px;color:${access.isGranted ? 'var(--emerald)' : 'var(--coral)'};">
-            Plan: ${escapeHtml(lic.plan)} &bull; Status: ${escapeHtml(lic.status)}
+            ${escapeHtml(s.planLabel)}: ${escapeHtml(lic.plan)} &bull; ${escapeHtml(s.statusLabel)}: ${escapeHtml(lic.status)}
           </div>
-          <div class="text-muted" style="font-size:12.5px;">Sah sehingga: ${escapeHtml(expStr)}</div>
-          <div class="text-muted" style="font-size:12.5px;">Had Peranti: ${state.devices.length} / ${lic.maxDevices}</div>
+          <div class="text-muted" style="font-size:12.5px;">${escapeHtml(s.validUntilLabel)}: ${escapeHtml(expStr)}</div>
+          <div class="text-muted" style="font-size:12.5px;">${escapeHtml(s.deviceLimitLabel)}: ${state.devices.length} / ${lic.maxDevices}</div>
         `
             : ''
         }
-        <div class="text-muted" style="font-size:11.5px;margin-top:4px;">ID Pelayar Ini: ${escapeHtml(state.installationId.slice(0, 12))}...</div>
+        <div class="text-muted" style="font-size:11.5px;margin-top:4px;">${escapeHtml(s.thisBrowserIdLabel)}: ${escapeHtml(state.installationId.slice(0, 12))}...</div>
       </div>
 
-      <button type="button" class="btn btn-outline btn-full" data-action="reverify-device">Sahkan Semula Peranti &amp; Lesen</button>
+      <button type="button" class="btn btn-outline btn-full" data-action="reverify-device">${escapeHtml(s.reverifyDeviceBtn)}</button>
       <div class="text-muted" style="font-size:12px;">
-        Salin Business ID &amp; Licence Key di atas untuk mengaktifkan telefon Android atau pelayar Web/PWA lain.
+        ${escapeHtml(s.licenceShareHint)}
       </div>
-      <div style="font-weight:700;font-size:15px;">Peranti Berdaftar (${state.devices.length})</div>
+      <div style="font-weight:700;font-size:15px;">${escapeHtml(s.registeredDevicesTitle)} (${state.devices.length})</div>
       ${state.devices
         .map((dev) => {
           const isCur = dev.installationId === state.installationId;
@@ -1682,12 +1735,12 @@ function renderModal() {
           <div class="card" style="padding:12px;">
             <div class="row-between">
               <div style="min-width:0;">
-                <div style="font-weight:600;font-size:13.5px;">${escapeHtml(dev.deviceName || dev.platform)}${isCur ? ' (Pelayar Ini)' : ''}</div>
+                <div style="font-weight:600;font-size:13.5px;">${escapeHtml(dev.deviceName || dev.platform)}${isCur ? ` ${escapeHtml(s.thisBrowserTag)}` : ''}</div>
                 <div class="text-muted" style="font-size:11.5px;">${isWeb ? 'WEB / PWA' : escapeHtml(dev.platform)} &bull; ${escapeHtml(dev.installationId.slice(0, 12))}...</div>
               </div>
               ${
                 isOwner || dev.userId === uid
-                  ? `<button class="icon-btn" style="color:var(--coral);" data-action="remove-device" data-id="${escapeHtml(dev.installationId)}">${ICONS.trash}</button>`
+                  ? `<button class="icon-btn" style="color:var(--coral);" title="${escapeHtml(s.delete)}" data-action="remove-device" data-id="${escapeHtml(dev.installationId)}">${ICONS.trash}</button>`
                   : ''
               }
             </div>
@@ -1697,7 +1750,7 @@ function renderModal() {
         .join('')}
     `;
   } else if (m.type === 'language') {
-    title = 'Bahasa / Language / 语言';
+    title = s.languageLabel;
     content = `
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${[
@@ -1722,7 +1775,7 @@ function renderModal() {
       <div class="modal-sheet">
         <div class="modal-header">
           <div class="modal-title">${escapeHtml(title)}</div>
-          <button class="icon-btn" data-action="close-modal" aria-label="Close">${ICONS.close}</button>
+          <button class="icon-btn" data-action="close-modal" aria-label="${escapeHtml(s.closeLabel)}">${ICONS.close}</button>
         </div>
         <div class="modal-body" data-modal-type="${escapeHtml(m.type)}">${content}</div>
       </div>
@@ -1803,6 +1856,7 @@ document.addEventListener('click', async (e) => {
   }
 
   const action = target.getAttribute('data-action');
+  const s = uiStrings(state.language);
   try {
     switch (action) {
       case 'retry-boot':
@@ -1877,7 +1931,7 @@ document.addEventListener('click', async (e) => {
         if (bizId && state.user) {
           state.modal = null;
           await repo.setActiveBusinessId(state.user.uid, bizId);
-          showToast('Ruang kerja ditukar');
+          showToast(s.toastWorkspaceSwitched);
         }
         break;
       }
@@ -1952,8 +2006,18 @@ document.addEventListener('click', async (e) => {
       case 'delete-tx': {
         const txId = target.getAttribute('data-id');
         if (txId && state.activeWorkspace) {
+          state.modal = { type: 'confirmDeleteTx', txId };
+          render();
+        }
+        break;
+      }
+      case 'confirm-delete-tx': {
+        const txId = target.getAttribute('data-id');
+        if (txId && state.activeWorkspace) {
           await repo.deleteTransaction(state.activeWorkspace.id, txId);
-          showToast('Rekod dipadam');
+          state.modal = null;
+          render();
+          showToast(s.toastRecordDeleted);
         }
         break;
       }
@@ -2007,7 +2071,7 @@ document.addEventListener('click', async (e) => {
           );
           state.generatedInviteCode = code;
           render();
-          showToast('Kod jemputan dijana');
+          showToast(s.toastInviteGenerated);
         }
         break;
       case 'toggle-member-role':
@@ -2015,44 +2079,44 @@ document.addEventListener('click', async (e) => {
           const tUid = target.getAttribute('data-uid');
           const nextRole = target.getAttribute('data-next-role');
           await repo.updateMemberRole(state.activeWorkspace, tUid, nextRole);
-          showToast('Peranan ahli dikemas kini');
+          showToast(s.toastRoleUpdated);
         }
         break;
       case 'remove-member':
         if (state.user && state.activeWorkspace) {
           const tUid = target.getAttribute('data-uid');
           await repo.removeTeamMember(state.user.uid, state.activeWorkspace, tUid);
-          showToast('Ahli dikeluarkan');
+          showToast(s.toastMemberRemoved);
         }
         break;
       case 'sync-team-access':
         if (state.user && state.activeWorkspace) {
           await repo.syncMembersToTransactions(state.user.uid, state.activeWorkspace);
-          showToast('Akses rekod berjaya disegerakkan');
+          showToast(s.toastTeamSynced);
         }
         break;
       case 'reverify-device':
         if (state.user && state.activeWorkspace) {
           await repo.registerCurrentDevice(state.user.uid, state.activeWorkspace.id);
-          showToast('Pelayar & lesen disahkan semula');
+          showToast(s.toastDeviceReverified);
         }
         break;
       case 'remove-device':
         if (state.activeWorkspace) {
           await repo.removeRegisteredDevice(state.activeWorkspace.id, target.getAttribute('data-id'));
-          showToast('Peranti dipadam');
+          showToast(s.toastDeviceRemoved);
         }
         break;
       case 'load-sample-data':
         if (state.user && state.activeWorkspace) {
           await repo.loadSampleTransactions(state.user.uid, state.activeWorkspace);
           state.modal = null;
-          showToast('10 rekod contoh 2026 dimuatkan');
+          showToast(s.toastSampleLoaded);
           render();
         }
         break;
       case 'copy-text':
-        await copyText(target.getAttribute('data-text') || '', 'Disalin ke papan klip');
+        await copyText(target.getAttribute('data-text') || '', s.toastCopied);
         break;
       case 'export-pdf': {
         const ws = state.activeWorkspace;
@@ -2075,21 +2139,21 @@ document.addEventListener('click', async (e) => {
           state.selectedYear,
           state.language
         );
-        const csv = buildCsvReport(ws, state.transactions, stats, state.language);
+        const csv = buildCsvReport(ws, state.transactions, stats, state.language, state.ownerPrivateInfo);
         downloadTextFile(`BukuKira_${state.selectedYear}.csv`, csv, 'text/csv;charset=utf-8');
-        showToast('CSV berjaya dimuat turun');
+        showToast(s.toastCsvDownloaded);
         break;
       }
       case 'backup-json': {
         const ws = state.activeWorkspace;
         const json = buildJsonBackup(ws, state.transactions);
         downloadTextFile(`BukuKira_Backup_${todayIso()}.json`, json, 'application/json');
-        showToast('Sandaran JSON berjaya dimuat turun');
+        showToast(s.toastJsonDownloaded);
         break;
       }
     }
   } catch (err) {
-    showToast(err?.message || 'Ralat operasi berlaku.');
+    showToast(err?.message || s.toastOpError);
   }
 });
 
@@ -2107,6 +2171,11 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('change', async (e) => {
+  const s = uiStrings(state.language);
+  if (e.target.id === 'cr-purchase-opt' && state.modal?.type === 'credit') {
+    state.modal = { ...state.modal, purchaseOptId: e.target.value || 'credit_purchase' };
+    return;
+  }
   if (e.target.id === 'restore-json-file') {
     const file = e.target.files?.[0];
     if (!file || !state.user || !state.activeWorkspace) return;
@@ -2119,9 +2188,9 @@ document.addEventListener('change', async (e) => {
         state.activeWorkspace.memberUids
       );
       const count = await repo.restoreBackup(state.user.uid, state.activeWorkspace, payload);
-      showToast(`Berjaya memulihkan ${count} transaksi`);
+      showToast(`${s.toastRestoredPrefix} ${count} ${s.toastRestoredSuffix}`);
     } catch (err) {
-      showToast(err?.message || 'Fail JSON tidak sah.');
+      showToast(err?.message || s.toastInvalidJson);
     } finally {
       e.target.value = '';
     }
@@ -2130,6 +2199,7 @@ document.addEventListener('change', async (e) => {
 
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const s = uiStrings(state.language);
   try {
     if (e.target.id === 'onboard-create-form') {
       await repo.createBusinessWorkspace(state.user.uid, {
@@ -2185,9 +2255,10 @@ document.addEventListener('submit', async (e) => {
       });
       state.modal = null;
       render();
-      showToast('Transaksi disimpan');
+      showToast(s.toastRecordSaved);
     } else if (e.target.id === 'credit-form') {
       const m = state.modal;
+      const purchaseOptVal = document.getElementById('cr-purchase-opt')?.value || m.purchaseOptId || 'credit_purchase';
       const categoryId =
         m.txType === 'CREDIT_SALE'
           ? 'credit_sale'
@@ -2195,7 +2266,7 @@ document.addEventListener('submit', async (e) => {
             ? 'sales_return_refund'
             : m.txType === 'DEBIT_NOTE'
               ? 'purchase_return_refund'
-              : m.purchaseOptId || 'credit_purchase';
+              : purchaseOptVal;
       await repo.createTransaction(state.user.uid, state.activeWorkspace, {
         date: document.getElementById('cr-date').value,
         type: m.txType,
@@ -2208,7 +2279,7 @@ document.addEventListener('submit', async (e) => {
       });
       state.modal = null;
       render();
-      showToast('Rekod kredit disimpan');
+      showToast(s.toastCreditSaved);
     } else if (e.target.id === 'closing-stock-form') {
       const amt = Number.parseFloat(document.getElementById('cs-amount').value);
       await repo.updateClosingStock(
@@ -2219,7 +2290,7 @@ document.addEventListener('submit', async (e) => {
       );
       state.modal = null;
       render();
-      showToast('Stok akhir dikemas kini');
+      showToast(s.toastClosingStockUpdated);
     } else if (e.target.id === 'bb-form') {
       const fd = new FormData(e.target);
       const balances = {};
@@ -2229,7 +2300,7 @@ document.addEventListener('submit', async (e) => {
       await repo.updateBeginningBalances(state.activeWorkspace.id, balances);
       state.modal = null;
       render();
-      showToast('Baki awal dikemas kini');
+      showToast(s.toastBeginningBalancesUpdated);
     } else if (e.target.id === 'settings-form') {
       await repo.updateBusinessSettings(state.activeWorkspace.id, {
         businessName: document.getElementById('set-name').value,
@@ -2249,10 +2320,10 @@ document.addEventListener('submit', async (e) => {
       }
       state.modal = null;
       render();
-      showToast('Tetapan perniagaan disimpan');
+      showToast(s.toastSettingsSaved);
     }
   } catch (err) {
-    showToast(err?.message || 'Gagal menyimpan data.');
+    showToast(err?.message || s.toastSaveFailed);
   }
 });
 

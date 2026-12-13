@@ -113,7 +113,7 @@ fun BusinessSettingsSheet(
 
       // Workspace Switcher
       if (allWorkspaces.size > 1) {
-        Text("Tukar Ruang Kerja", style = MaterialTheme.typography.titleSmall)
+        Text(strings.switchWorkspace, style = MaterialTheme.typography.titleSmall)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           allWorkspaces.forEach { ws ->
             FilterChip(
@@ -129,7 +129,7 @@ fun BusinessSettingsSheet(
         onClick = onOpenNewWorkspaceDialog,
         modifier = Modifier.fillMaxWidth().testTag("open_add_workspace_button")
       ) {
-        Text("+ Cipta / Sertai / Aktifkan Perniagaan Lain")
+        Text(strings.createJoinActivateBiz)
       }
 
       HorizontalDivider()
@@ -138,37 +138,38 @@ fun BusinessSettingsSheet(
         value = bizName,
         onValueChange = { bizName = it },
         enabled = isOwner,
-        label = { Text("Nama Perniagaan") },
+        label = { Text(strings.businessNameLabel) },
         modifier = Modifier.fillMaxWidth()
       )
       OutlinedTextField(
         value = regNo,
         onValueChange = { regNo = it },
         enabled = isOwner,
-        label = { Text("No. Pendaftaran (SSM)") },
+        label = { Text(strings.ssmRegNoLabel) },
         modifier = Modifier.fillMaxWidth()
       )
       OutlinedTextField(
         value = bizType,
         onValueChange = { bizType = it },
         enabled = isOwner,
-        label = { Text("Jenis Perniagaan") },
+        label = { Text(strings.businessTypeLabel) },
         modifier = Modifier.fillMaxWidth()
       )
       OutlinedTextField(
         value = bizAddress,
         onValueChange = { bizAddress = it },
         enabled = isOwner,
-        label = { Text("Alamat") },
+        label = { Text(strings.businessAddressLabel) },
         modifier = Modifier.fillMaxWidth()
       )
       OutlinedTextField(
         value = ownerName,
         onValueChange = { ownerName = it },
         enabled = isOwner,
-        label = { Text("Nama Pemilik") },
+        label = { Text(strings.ownerNameLabel) },
         modifier = Modifier.fillMaxWidth()
       )
+      Text(strings.currencyLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("RM", "SGD", "USD", "Rp").forEach { cur ->
           FilterChip(
@@ -189,23 +190,23 @@ fun BusinessSettingsSheet(
 
       if (isOwner) {
         HorizontalDivider()
-        Text("Maklumat Peribadi Pemilik (Sulit — Pemilik Sahaja)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(strings.ownerPrivateSection, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         OutlinedTextField(
           value = ownerIdNum,
           onValueChange = { ownerIdNum = it },
-          label = { Text("No. KP / Pengenalan Pemilik") },
+          label = { Text(strings.ownerIdInputLabel) },
           modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
           value = ownerPhone,
           onValueChange = { ownerPhone = it },
-          label = { Text("No. Telefon Pemilik") },
+          label = { Text(strings.ownerPhoneInputLabel) },
           modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
           value = ownerEmail,
           onValueChange = { ownerEmail = it },
-          label = { Text("E-mel Pemilik") },
+          label = { Text(strings.ownerEmailInputLabel) },
           modifier = Modifier.fillMaxWidth()
         )
 
@@ -213,7 +214,7 @@ fun BusinessSettingsSheet(
           onClick = onLoadSampleData,
           modifier = Modifier.fillMaxWidth().testTag("settings_load_sample_button")
         ) {
-          Text("Muatkan Rekod Contoh Kedai Kopi (2026)")
+          Text(strings.loadSampleRecordsBtn)
         }
 
         Button(
@@ -267,13 +268,18 @@ fun TeamManagementSheet(
     ) {
       Text(strings.teamTitle, style = MaterialTheme.typography.headlineSmall)
       Text(
-        "Ahli pasukan (${workspace.memberUids.size} / ${workspace.maxMembers})",
+        "${strings.teamMembersLabel} (${workspace.memberUids.size} / ${workspace.maxMembers})",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
 
       workspace.memberUids.forEach { memberUid ->
         val role = workspace.memberRoles[memberUid] ?: TeamRole.STAFF
+        val roleDisplay = when (role) {
+          TeamRole.OWNER -> strings.roleOwnerLabel
+          TeamRole.ACCOUNTANT -> strings.roleAccountantLabel
+          TeamRole.STAFF -> strings.roleStaffLabel
+        }
         Card(
           modifier = Modifier.fillMaxWidth(),
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
@@ -285,11 +291,11 @@ fun TeamManagementSheet(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = if (memberUid == currentUid) "$memberUid (Anda)" else memberUid,
+                text = if (memberUid == currentUid) "$memberUid (${strings.youTag})" else memberUid,
                 style = MaterialTheme.typography.labelLarge
               )
               Text(
-                text = role.wireValue,
+                text = roleDisplay,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary
               )
@@ -302,10 +308,10 @@ fun TeamManagementSheet(
                     onUpdateRole(memberUid, nextRole)
                   }
                 ) {
-                  Text(if (role == TeamRole.STAFF) "Jadikan Akauntan" else "Jadikan Staf")
+                  Text(if (role == TeamRole.STAFF) strings.makeAccountant else strings.makeStaff)
                 }
                 IconButton(onClick = { onRemoveMember(memberUid) }) {
-                  Icon(Icons.Default.DeleteOutline, contentDescription = "Remove member", tint = CoralError)
+                  Icon(Icons.Default.DeleteOutline, contentDescription = strings.removeMemberDesc, tint = CoralError)
                 }
               }
             }
@@ -315,24 +321,24 @@ fun TeamManagementSheet(
 
       if (isOwner) {
         HorizontalDivider()
-        Text("Jana Kod Jemputan Sekali Guna (Sah 3 Hari)", style = MaterialTheme.typography.titleSmall)
+        Text(strings.generateInviteHint, style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           FilterChip(
             selected = selectedInviteRole == TeamRole.STAFF,
             onClick = { selectedInviteRole = TeamRole.STAFF },
-            label = { Text("STAFF") }
+            label = { Text(strings.roleStaffLabel) }
           )
           FilterChip(
             selected = selectedInviteRole == TeamRole.ACCOUNTANT,
             onClick = { selectedInviteRole = TeamRole.ACCOUNTANT },
-            label = { Text("ACCOUNTANT") }
+            label = { Text(strings.roleAccountantLabel) }
           )
         }
         Button(
           onClick = { onGenerateInvite(selectedInviteRole) },
           modifier = Modifier.fillMaxWidth().testTag("generate_invite_button")
         ) {
-          Text("Jana Kod Jemputan")
+          Text(strings.generateInviteBtn)
         }
 
         if (!generatedInviteCode.isNullOrBlank()) {
@@ -346,7 +352,7 @@ fun TeamManagementSheet(
               horizontalArrangement = Arrangement.SpaceBetween
             ) {
               Column(modifier = Modifier.weight(1f)) {
-                Text("Kod Jemputan Baharu:", style = MaterialTheme.typography.labelSmall)
+                Text(strings.newInviteCodeLabel, style = MaterialTheme.typography.labelSmall)
                 Text(
                   generatedInviteCode,
                   style = MaterialTheme.typography.titleSmall,
@@ -355,7 +361,7 @@ fun TeamManagementSheet(
                 )
               }
               IconButton(onClick = { clipboard.setText(AnnotatedString(generatedInviteCode)) }) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Copy invite code")
+                Icon(Icons.Default.ContentCopy, contentDescription = strings.copyInviteCodeDesc)
               }
             }
           }
@@ -367,7 +373,7 @@ fun TeamManagementSheet(
         ) {
           Icon(Icons.Default.Sync, contentDescription = null)
           Spacer(Modifier.width(8.dp))
-          Text("Segerak Akses Rekod Kepada Semua Ahli")
+          Text(strings.syncTeamAccessBtn)
         }
       } else {
         Spacer(Modifier.height(20.dp))
@@ -419,12 +425,12 @@ fun LicenceAndDevicesSheet(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
-            Text("Business ID: ${workspace.id}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text("${strings.businessIdLabel}: ${workspace.id}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             IconButton(
               onClick = { clipboard.setText(AnnotatedString(workspace.id)) },
               modifier = Modifier.testTag("copy_business_id_button")
             ) {
-              Icon(Icons.Default.ContentCopy, contentDescription = "Copy Business ID")
+              Icon(Icons.Default.ContentCopy, contentDescription = strings.businessIdLabel)
             }
           }
           if (licence != null) {
@@ -433,27 +439,27 @@ fun LicenceAndDevicesSheet(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween
             ) {
-              Text("Licence Key: ${licence.licenceKey}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+              Text("${strings.licenceKeyLabel}: ${licence.licenceKey}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
               IconButton(
                 onClick = { clipboard.setText(AnnotatedString(licence.licenceKey)) },
                 modifier = Modifier.testTag("copy_licence_key_button")
               ) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Copy Licence Key")
+                Icon(Icons.Default.ContentCopy, contentDescription = strings.licenceKeyLabel)
               }
             }
             Text(
-              "Plan: ${licence.plan.wireValue} • Status: ${licence.status.wireValue}",
+              "${strings.planLabel}: ${licence.plan.wireValue} • ${strings.statusLabel}: ${licence.status.wireValue}",
               color = if (accessStatus.isGranted) EmeraldPrimary else CoralError,
               style = MaterialTheme.typography.labelLarge
             )
             if (licence.expiryDateMillis > 0L) {
-              Text("Sah sehingga: ${dateFmt.format(Date(licence.expiryDateMillis))}", style = MaterialTheme.typography.bodySmall)
+              Text("${strings.validUntilLabel}: ${dateFmt.format(Date(licence.expiryDateMillis))}", style = MaterialTheme.typography.bodySmall)
             }
-            Text("Had Peranti: ${devices.size} / ${licence.maxDevices}", style = MaterialTheme.typography.bodySmall)
+            Text("${strings.deviceLimitLabel}: ${devices.size} / ${licence.maxDevices}", style = MaterialTheme.typography.bodySmall)
           }
           if (currentInstallationId.isNotBlank()) {
             Text(
-              "ID Peranti Ini: ${currentInstallationId.take(12)}...",
+              "${strings.thisDeviceIdLabel}: ${currentInstallationId.take(12)}...",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -467,11 +473,11 @@ fun LicenceAndDevicesSheet(
       ) {
         Icon(Icons.Default.Sync, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text("Sahkan Semula Peranti & Lesen")
+        Text(strings.reverifyDeviceBtn)
       }
 
       Text(
-        text = "Salin Business ID & Licence Key di atas untuk mengaktifkan peranti Android lain atau BukuKira Web/PWA (Safari/Chrome). Kongsi Business ID dengan pentadbir BukuKira untuk naik taraf PRO / ENTERPRISE.",
+        text = strings.licenceShareHint,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
@@ -479,7 +485,7 @@ fun LicenceAndDevicesSheet(
       Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(8.dp))
-        Text("Peranti Berdaftar (${devices.size})", style = MaterialTheme.typography.titleMedium)
+        Text("${strings.registeredDevicesTitle} (${devices.size})", style = MaterialTheme.typography.titleMedium)
       }
 
       devices.forEach { dev ->
@@ -499,7 +505,7 @@ fun LicenceAndDevicesSheet(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = dev.deviceName.ifBlank { dev.platform } + if (isCurrent) " (Peranti Ini)" else "",
+                text = dev.deviceName.ifBlank { dev.platform } + if (isCurrent) " (${strings.thisDeviceTag})" else "",
                 style = MaterialTheme.typography.titleSmall
               )
               Text(
@@ -510,7 +516,7 @@ fun LicenceAndDevicesSheet(
             }
             if (isOwner || dev.userId == currentUid) {
               IconButton(onClick = { onRemoveDevice(dev.installationId) }) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = "Remove device", tint = CoralError)
+                Icon(Icons.Default.DeleteOutline, contentDescription = strings.removeDeviceDesc, tint = CoralError)
               }
             }
           }
@@ -528,6 +534,7 @@ fun LanguagePickerDialog(
   onDismiss: () -> Unit,
   onSelect: (LanguageCode) -> Unit
 ) {
+  val strings = BukuKiraStrings.ui(current)
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text("Bahasa / Language / 语言") },
@@ -552,7 +559,7 @@ fun LanguagePickerDialog(
       }
     },
     confirmButton = {
-      TextButton(onClick = onDismiss) { Text("OK") }
+      TextButton(onClick = onDismiss) { Text(strings.okLabel) }
     }
   )
 }

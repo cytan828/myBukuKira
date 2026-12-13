@@ -38,12 +38,16 @@ import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -107,7 +111,9 @@ private data class TxModalCopy(
   val secReturnsTransfers: String,
   val secOperatingExpenses: String,
   val secAssetsDeposits: String,
-  val secEquityLoansPayables: String
+  val secEquityLoansPayables: String,
+  val assetDisposalTitle: String,
+  val assetOriginalCostLabel: String
 )
 
 private fun txModalCopy(lang: LanguageCode): TxModalCopy = when (lang) {
@@ -131,7 +137,9 @@ private fun txModalCopy(lang: LanguageCode): TxModalCopy = when (lang) {
     secReturnsTransfers = "RETURNS & TRANSFERS",
     secOperatingExpenses = "OPERATING EXPENSES",
     secAssetsDeposits = "ASSETS & DEPOSITS",
-    secEquityLoansPayables = "EQUITY, LOANS & PAYABLES"
+    secEquityLoansPayables = "EQUITY, LOANS & PAYABLES",
+    assetDisposalTitle = "Asset Disposal Details",
+    assetOriginalCostLabel = "Original Asset Cost"
   )
   LanguageCode.ZH -> TxModalCopy(
     recordInTitle = "记录收款 (+)",
@@ -153,7 +161,9 @@ private fun txModalCopy(lang: LanguageCode): TxModalCopy = when (lang) {
     secReturnsTransfers = "退货与转账",
     secOperatingExpenses = "营业费用",
     secAssetsDeposits = "资产与押金",
-    secEquityLoansPayables = "权益、贷款与应付款"
+    secEquityLoansPayables = "权益、贷款与应付款",
+    assetDisposalTitle = "资产处置详情",
+    assetOriginalCostLabel = "资产原值成本"
   )
   LanguageCode.MS -> TxModalCopy(
     recordInTitle = "Rekod Duit Masuk (+)",
@@ -175,7 +185,9 @@ private fun txModalCopy(lang: LanguageCode): TxModalCopy = when (lang) {
     secReturnsTransfers = "PULANGAN & PINDAHAN",
     secOperatingExpenses = "PERBELANJAAN OPERASI",
     secAssetsDeposits = "ASET & DEPOSIT",
-    secEquityLoansPayables = "EKUITI, PINJAMAN & PEMIUTANG"
+    secEquityLoansPayables = "EKUITI, PINJAMAN & PEMIUTANG",
+    assetDisposalTitle = "Maklumat Pelupusan Aset",
+    assetOriginalCostLabel = "Kos Asal Aset"
   )
 }
 
@@ -575,7 +587,7 @@ fun TransactionEntrySheet(
               verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
               Text(
-                text = "Maklumat Pelupusan Aset",
+                text = copy.assetDisposalTitle,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary
               )
@@ -591,7 +603,7 @@ fun TransactionEntrySheet(
               OutlinedTextField(
                 value = disposalCostText,
                 onValueChange = { disposalCostText = it },
-                label = { Text("Kos Asal Aset ($currency)") },
+                label = { Text("${copy.assetOriginalCostLabel} ($currency)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier
@@ -784,6 +796,7 @@ fun CreditEntrySheet(
 ) {
   val strings = BukuKiraStrings.ui(language)
   var selectedPurchaseOptId by remember { mutableStateOf("credit_purchase") }
+  var purchaseMenuExpanded by remember { mutableStateOf(false) }
   var dateText by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())) }
   var amountText by remember { mutableStateOf("") }
   var partyName by remember { mutableStateOf("") }
@@ -816,7 +829,7 @@ fun CreditEntrySheet(
         .verticalScroll(rememberScrollState())
         .padding(horizontal = 20.dp)
         .padding(bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp)
+      verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
       // Header Row + Circular Close Button
       Row(
@@ -856,32 +869,7 @@ fun CreditEntrySheet(
         }
       }
 
-      if (initialType == TransactionType.CREDIT_PURCHASE) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          Text(
-            text = "Item Belian Kredit",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-          )
-          FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AccountingCatalog.creditPurchaseOptions.forEach { opt ->
-              val label = when (language) {
-                LanguageCode.MS -> opt.labelMs
-                LanguageCode.EN -> opt.labelEn
-                LanguageCode.ZH -> opt.labelZh
-              }
-              FilterChip(
-                selected = selectedPurchaseOptId == opt.id,
-                onClick = { selectedPurchaseOptId = opt.id },
-                label = { Text(label) }
-              )
-            }
-          }
-        }
-      }
-
-      // Customer / Supplier Name
+      // Customer / Supplier Name FIRST (both Credit Sale & Credit Purchase)
       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
           text = partyLabel,
@@ -913,11 +901,7 @@ fun CreditEntrySheet(
           verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
           Text(
-            text = when (language) {
-              LanguageCode.EN -> "Date"
-              LanguageCode.ZH -> "日期"
-              LanguageCode.MS -> "Tarikh"
-            },
+            text = strings.dateLabel,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
@@ -955,6 +939,64 @@ fun CreditEntrySheet(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().testTag("credit_invoice_input")
           )
+        }
+      }
+
+      if (initialType == TransactionType.CREDIT_PURCHASE) {
+        val selectedOption = AccountingCatalog.creditPurchaseOptions.firstOrNull { it.id == selectedPurchaseOptId }
+          ?: AccountingCatalog.creditPurchaseOptions.first()
+        val selectedLabel = when (language) {
+          LanguageCode.MS -> selectedOption.labelMs
+          LanguageCode.EN -> selectedOption.labelEn
+          LanguageCode.ZH -> selectedOption.labelZh
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Text(
+            text = strings.creditPurchaseItemLabel,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+          )
+          ExposedDropdownMenuBox(
+            expanded = purchaseMenuExpanded,
+            onExpandedChange = { purchaseMenuExpanded = !purchaseMenuExpanded }
+          ) {
+            OutlinedTextField(
+              value = selectedLabel,
+              onValueChange = {},
+              readOnly = true,
+              singleLine = true,
+              trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = purchaseMenuExpanded) },
+              shape = RoundedCornerShape(14.dp),
+              colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = EmeraldPrimary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+              ),
+              modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .testTag("credit_purchase_item_dropdown")
+            )
+            ExposedDropdownMenu(
+              expanded = purchaseMenuExpanded,
+              onDismissRequest = { purchaseMenuExpanded = false }
+            ) {
+              AccountingCatalog.creditPurchaseOptions.forEach { opt ->
+                val label = when (language) {
+                  LanguageCode.MS -> opt.labelMs
+                  LanguageCode.EN -> opt.labelEn
+                  LanguageCode.ZH -> opt.labelZh
+                }
+                DropdownMenuItem(
+                  text = { Text(label) },
+                  onClick = {
+                    selectedPurchaseOptId = opt.id
+                    purchaseMenuExpanded = false
+                  }
+                )
+              }
+            }
+          }
         }
       }
 
@@ -1003,8 +1045,8 @@ fun CreditEntrySheet(
           value = noteText,
           onValueChange = { noteText = it },
           placeholder = { Text(strings.creditNotePlaceholder) },
-          minLines = 3,
-          maxLines = 4,
+          minLines = 2,
+          maxLines = 3,
           shape = RoundedCornerShape(14.dp),
           colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = EmeraldPrimary,
@@ -1028,7 +1070,7 @@ fun CreditEntrySheet(
           style = MaterialTheme.typography.bodySmall,
           lineHeight = 18.sp,
           color = AmberNoticeText,
-          modifier = Modifier.padding(14.dp)
+          modifier = Modifier.padding(12.dp)
         )
       }
 
@@ -1083,7 +1125,7 @@ fun ClosingStockDialog(
       OutlinedTextField(
         value = text,
         onValueChange = { text = it },
-        label = { Text("Nilai Stok Akhir ($currency)") },
+        label = { Text("${strings.closingStockAmountLabel} ($currency)") },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         singleLine = true,
         modifier = Modifier.fillMaxWidth().testTag("closing_stock_input")
@@ -1144,24 +1186,53 @@ fun BeginningBalancesSheet(
       verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
       Text(strings.beginningBalances, style = MaterialTheme.typography.headlineSmall)
-      Text("Baki permulaan akaun kunci kira-kira ($currency)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text("${strings.bbSubtitle} ($currency)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-      BalanceField("Stok Awal", openingStock) { openingStock = it }
-      BalanceField("Tunai", cash) { cash = it }
-      BalanceField("Bank", bank) { bank = it }
-      BalanceField("Penghutang Dagangan", tradeDebtors) { tradeDebtors = it }
-      BalanceField("Penghutang Lain", otherDebtors) { otherDebtors = it }
-      BalanceField("Aset Semasa Lain", otherCurrent) { otherCurrent = it }
-      BalanceField("Tanah & Bangunan", landBuilding) { landBuilding = it }
-      BalanceField("Loji & Jentera", equipment) { equipment = it }
-      BalanceField("Kenderaan", vehicles) { vehicles = it }
-      BalanceField("Aset Bukan Semasa Lain", otherNonCurrent) { otherNonCurrent = it }
-      BalanceField("Pelaburan", investments) { investments = it }
-      BalanceField("Pinjaman & Overdraf", loans) { loans = it }
-      BalanceField("Pemiutang Dagangan", tradeCreditors) { tradeCreditors = it }
-      BalanceField("Pemiutang Lain", otherCreditors) { otherCreditors = it }
-      BalanceField("Akaun Modal", capital) { capital = it }
-      BalanceField("Untung Bawa Hadapan", broughtForward) { broughtForward = it }
+      // Assets
+      Text(
+        text = strings.bbCatAssets,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 6.dp)
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      BalanceField(strings.bbOpeningStock, openingStock) { openingStock = it }
+      BalanceField(strings.bbCash, cash) { cash = it }
+      BalanceField(strings.bbBank, bank) { bank = it }
+      BalanceField(strings.bbTradeDebtors, tradeDebtors) { tradeDebtors = it }
+      BalanceField(strings.bbOtherDebtors, otherDebtors) { otherDebtors = it }
+      BalanceField(strings.bbOtherCurrent, otherCurrent) { otherCurrent = it }
+      BalanceField(strings.bbLandBuilding, landBuilding) { landBuilding = it }
+      BalanceField(strings.bbEquipment, equipment) { equipment = it }
+      BalanceField(strings.bbVehicles, vehicles) { vehicles = it }
+      BalanceField(strings.bbOtherNonCurrent, otherNonCurrent) { otherNonCurrent = it }
+      BalanceField(strings.bbInvestments, investments) { investments = it }
+
+      // Liabilities
+      Text(
+        text = strings.bbCatLiabilities,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp)
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      BalanceField(strings.bbLoans, loans) { loans = it }
+      BalanceField(strings.bbTradeCreditors, tradeCreditors) { tradeCreditors = it }
+      BalanceField(strings.bbOtherCreditors, otherCreditors) { otherCreditors = it }
+
+      // Equity
+      Text(
+        text = strings.bbCatEquity,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp)
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      BalanceField(strings.bbCapital, capital) { capital = it }
+      BalanceField(strings.bbBroughtForward, broughtForward) { broughtForward = it }
 
       Row(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 24.dp),

@@ -332,7 +332,7 @@ fun HomeScreen(
               ) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Muatkan Data Contoh 2026", fontWeight = FontWeight.Bold)
+                Text(strings.loadSampleDataCta, fontWeight = FontWeight.Bold)
               }
             }
           }
@@ -353,7 +353,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeActionBox(
+internal fun HomeActionBox(
   modifier: Modifier,
   containerColor: Color,
   icon: ImageVector,
@@ -514,7 +514,7 @@ fun TransactionRowCard(
           if (tx.hasPendingWrites) {
             Icon(
               imageVector = Icons.Default.CloudUpload,
-              contentDescription = "Pending sync",
+              contentDescription = BukuKiraStrings.ui(language).pendingSyncDesc,
               tint = MaterialTheme.colorScheme.primary,
               modifier = Modifier.size(14.dp)
             )

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bukukira-pwa-v7';
+const CACHE_NAME = 'bukukira-pwa-v9';
 const APP_SHELL = [
   './',
   './index.html',

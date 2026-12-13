@@ -319,6 +319,7 @@ export function computeStatements(
 
   // General Ledger (Lejar Am) - 3-column running balance format (Debit | Credit | Balance)
   const ledgers = {};
+  const ledgerRankByAcc = {};
   const runningBalanceByAcc = {};
   const creditNormalAccounts = new Set([
     'Pinjaman dan overdraf',
@@ -337,6 +338,46 @@ export function computeStatements(
     'Pulangan Belian',
     'Upah Servis / Kerja (rekod lama)'
   ]);
+  const ledgerCategoryRank = (normalizedMs) => {
+    if (
+      [
+        'Tunai',
+        'Bank',
+        'Penghutang perdagangan',
+        'Penghutang lain',
+        'Aset semasa lain',
+        'Deposit / Bayaran Prabayar',
+        'Tanah dan bangunan',
+        'Loji dan jentera',
+        'Kenderaan',
+        'Aset bukan semasa lain',
+        'Pelaburan'
+      ].includes(normalizedMs)
+    ) return 0; // Assets
+    if (
+      [
+        'Pinjaman dan overdraf',
+        'Pinjaman dan Overdraft',
+        'Pemiutang dagangan',
+        'Pemiutang lain'
+      ].includes(normalizedMs)
+    ) return 1; // Liabilities
+    if (['Akaun modal', 'Modal', 'Ambilan'].includes(normalizedMs)) return 2; // Equity
+    if (
+      [
+        'Jualan Tunai',
+        'Jualan Kredit',
+        'Pulangan Jualan',
+        'Dividen',
+        'Faedah dan diskaun',
+        'Sewa, royalti, dan premium',
+        'Pendapatan lain',
+        'Pelupusan Aset',
+        'Upah Servis / Kerja (rekod lama)'
+      ].includes(normalizedMs)
+    ) return 3; // Revenue
+    return 4; // Expenses
+  };
   const addLedger = (accMs, date, desc, dr, cr) => {
     const normalizedMap = {
       'Beli Aset Bukan Semasa Lain': 'Aset bukan semasa lain',
@@ -346,6 +387,9 @@ export function computeStatements(
     };
     const normalized = normalizedMap[accMs] || accMs;
     const translatedAcc = tL(normalized);
+    if (ledgerRankByAcc[translatedAcc] === undefined) {
+      ledgerRankByAcc[translatedAcc] = ledgerCategoryRank(normalized);
+    }
     if (!ledgers[translatedAcc]) ledgers[translatedAcc] = [];
     const delta = creditNormalAccounts.has(normalized) ? cr - dr : dr - cr;
     const nextBalance = (runningBalanceByAcc[translatedAcc] || 0) + delta;
@@ -534,6 +578,18 @@ export function computeStatements(
     true
   );
 
+  const sortedLedgers = {};
+  Object.keys(ledgers)
+    .sort((a, b) => {
+      const ra = ledgerRankByAcc[a] ?? 4;
+      const rb = ledgerRankByAcc[b] ?? 4;
+      if (ra !== rb) return ra - rb;
+      return a.toLowerCase().localeCompare(b.toLowerCase());
+    })
+    .forEach((k) => {
+      sortedLedgers[k] = ledgers[k];
+    });
+
   return {
     selectedYear: String(year),
     cashBalance: cash,
@@ -575,7 +631,7 @@ export function computeStatements(
     totalLiabilitiesAndEquity: totalLE,
     balanceDifference: diff,
     isBalanced,
-    ledgers,
+    ledgers: sortedLedgers,
     rows
   };
 }

@@ -326,6 +326,7 @@ object AccountingEngine {
 
     // Build General Ledger (Lejar Am) - 3-column running balance format (Debit | Credit | Balance)
     val ledgers = linkedMapOf<String, MutableList<LedgerEntry>>()
+    val ledgerRankByAcc = linkedMapOf<String, Int>()
     val runningBalanceByAcc = linkedMapOf<String, Double>()
     val creditNormalAccounts = setOf(
       "Pinjaman dan overdraf",
@@ -344,6 +345,36 @@ object AccountingEngine {
       "Pulangan Belian",
       "Upah Servis / Kerja (rekod lama)"
     )
+    fun ledgerCategoryRank(normalizedMs: String): Int = when (normalizedMs) {
+      "Tunai",
+      "Bank",
+      "Penghutang perdagangan",
+      "Penghutang lain",
+      "Aset semasa lain",
+      "Deposit / Bayaran Prabayar",
+      "Tanah dan bangunan",
+      "Loji dan jentera",
+      "Kenderaan",
+      "Aset bukan semasa lain",
+      "Pelaburan" -> 0 // Assets
+      "Pinjaman dan overdraf",
+      "Pinjaman dan Overdraft",
+      "Pemiutang dagangan",
+      "Pemiutang lain" -> 1 // Liabilities
+      "Akaun modal",
+      "Modal",
+      "Ambilan" -> 2 // Equity
+      "Jualan Tunai",
+      "Jualan Kredit",
+      "Pulangan Jualan",
+      "Dividen",
+      "Faedah dan diskaun",
+      "Sewa, royalti, dan premium",
+      "Pendapatan lain",
+      "Pelupusan Aset",
+      "Upah Servis / Kerja (rekod lama)" -> 3 // Revenue
+      else -> 4 // Expenses (COGS, Purchase Returns, Operating Expenses, Other)
+    }
     fun addLedger(accMs: String, date: String, desc: String, dr: Double, cr: Double) {
       val normalized = when (accMs) {
         "Beli Aset Bukan Semasa Lain" -> "Aset bukan semasa lain"
@@ -353,6 +384,7 @@ object AccountingEngine {
         else -> accMs
       }
       val translatedAcc = tL(normalized)
+      ledgerRankByAcc.putIfAbsent(translatedAcc, ledgerCategoryRank(normalized))
       val entries = ledgers.getOrPut(translatedAcc) { mutableListOf() }
       val delta = if (normalized in creditNormalAccounts) (cr - dr) else (dr - cr)
       val nextBalance = (runningBalanceByAcc[translatedAcc] ?: 0.0) + delta
@@ -557,6 +589,13 @@ object AccountingEngine {
       isTotal = true
     )
 
+    val sortedLedgers = ledgers.entries
+      .sortedWith(
+        compareBy<Map.Entry<String, MutableList<LedgerEntry>>> { ledgerRankByAcc[it.key] ?: 4 }
+          .thenBy { it.key.lowercase() }
+      )
+      .associateTo(linkedMapOf()) { it.key to it.value.toList() }
+
     return FinancialStats(
       selectedYear = year.toString(),
       cashBalance = cash,
@@ -598,7 +637,7 @@ object AccountingEngine {
       totalLiabilitiesAndEquity = totalLE,
       balanceDifference = diff,
       isBalanced = isBalanced,
-      ledgers = ledgers.mapValues { it.value.toList() },
+      ledgers = sortedLedgers,
       rows = rows
     )
   }

@@ -160,4 +160,37 @@ class AccountingEngineTest {
     assertFalse(stats.isBalanced)
     assertEquals(200.0, stats.balanceDifference, 0.001)
   }
+
+  @Test
+  fun generalLedger_isOrderedAscendingByAssetsLiabilitiesEquityRevenueExpenses() {
+    val txs = listOf(
+      BookkeepingTransaction("1", "b", "u", listOf("u"), "2026-01-01", TransactionType.IN, "owner_capital", PaymentMethod.BANK, 5000.0, "Modal"),
+      BookkeepingTransaction("2", "b", "u", listOf("u"), "2026-01-05", TransactionType.OUT, "rent_utilities", PaymentMethod.BANK, 400.0, "Sewa"),
+      BookkeepingTransaction("3", "b", "u", listOf("u"), "2026-01-10", TransactionType.CREDIT_SALE, "credit_sale", PaymentMethod.CREDIT, 1000.0, "Inv 1"),
+      BookkeepingTransaction("4", "b", "u", listOf("u"), "2026-01-15", TransactionType.CREDIT_PURCHASE, "credit_purchase", PaymentMethod.CREDIT, 600.0, "Bill 1"),
+      BookkeepingTransaction("5", "b", "u", listOf("u"), "2026-01-20", TransactionType.IN, "sales_goods", PaymentMethod.CASH, 300.0, "Tunai")
+    )
+    val stats = AccountingEngine.computeStatements(
+      transactions = txs,
+      beginningBalances = BeginningBalances(),
+      closingStockByYear = emptyMap(),
+      financialYear = "2026",
+      lang = LanguageCode.EN
+    )
+    val keys = stats.ledgers.keys.toList()
+    assertEquals(
+      listOf(
+        "Bank",
+        "Cash",
+        "Trade receivables",
+        "Trade payables",
+        "Capital",
+        "Cash Sales",
+        "Credit Sales",
+        "Purchases",
+        "Rent / lease"
+      ),
+      keys
+    )
+  }
 }

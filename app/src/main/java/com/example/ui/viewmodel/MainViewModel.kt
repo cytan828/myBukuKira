@@ -551,11 +551,18 @@ class MainViewModel(
     }
   }
 
-  fun exportCsv(uri: Uri, workspace: BusinessWorkspace, txs: List<BookkeepingTransaction>, stats: FinancialStats, lang: LanguageCode) {
+  fun exportCsv(
+    uri: Uri,
+    workspace: BusinessWorkspace,
+    txs: List<BookkeepingTransaction>,
+    stats: FinancialStats,
+    lang: LanguageCode,
+    ownerPrivateInfo: OwnerPrivateInfo? = null
+  ) {
     viewModelScope.launch {
       _isBusy.value = true
       runCatching {
-        val csv = ExportManager.buildCsvReport(workspace, txs, stats, lang)
+        val csv = ExportManager.buildCsvReport(workspace, txs, stats, lang, ownerPrivateInfo)
         appContext.contentResolver.openOutputStream(uri)?.use { out ->
           out.write(csv.toByteArray(Charsets.UTF_8))
         } ?: error("Cannot open CSV file.")

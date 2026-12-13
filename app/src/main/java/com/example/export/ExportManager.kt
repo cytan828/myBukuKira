@@ -182,7 +182,8 @@ object ExportManager {
     workspace: BusinessWorkspace,
     transactions: List<BookkeepingTransaction>,
     stats: FinancialStats,
-    lang: LanguageCode
+    lang: LanguageCode,
+    ownerPrivateInfo: OwnerPrivateInfo? = null
   ): String {
     val labels = BukuKiraStrings.statementLabels(lang)
     fun csvCell(value: String): String {
@@ -229,6 +230,14 @@ object ExportManager {
         )
       }
       appendLine()
+      val ownerDisplayName = workspace.ownerName.trim().ifEmpty { "-" }
+      val ownerIdText = ownerPrivateInfo?.ownerIdNumber?.trim().orEmpty()
+      appendLine("${csvCell(labels.preparedCertifiedBy)},${csvCell(ownerDisplayName)}")
+      if (ownerIdText.isNotEmpty()) {
+        appendLine("${csvCell(labels.ownerIdNoLabel)},${csvCell(ownerIdText)}")
+      }
+      appendLine("${csvCell(labels.ownerSignatureLabel)},${csvCell("________________________")}")
+      appendLine()
       appendLine(csvCell(labels.disclaimer))
     }
   }
@@ -267,27 +276,27 @@ object ExportManager {
 
     val titlePaint = Paint().apply {
       color = Color.parseColor("#047857")
-      textSize = 16f
+      textSize = 17.5f
       typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
     val subPaint = Paint().apply {
       color = Color.parseColor("#334155")
-      textSize = 9.5f
+      textSize = 10f
       typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
     }
     val sectionPaint = Paint().apply {
       color = Color.parseColor("#0F172A")
-      textSize = 10.5f
+      textSize = 11.2f
       typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
     val rowPaint = Paint().apply {
       color = Color.parseColor("#1E293B")
-      textSize = 9.5f
+      textSize = 10.8f
       typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
     }
     val totalPaint = Paint().apply {
       color = Color.parseColor("#047857")
-      textSize = 9.8f
+      textSize = 11f
       typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
     val amountPaint = Paint(rowPaint).apply {
@@ -367,17 +376,17 @@ object ExportManager {
       val s = scaleFactor
       val sigLabelPaint = Paint().apply {
         color = Color.parseColor("#0F172A")
-        textSize = (8.8f * s).coerceAtLeast(6.6f)
+        textSize = (9.8f * s).coerceAtLeast(7.2f)
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
       }
       val sigNamePaint = Paint().apply {
         color = Color.parseColor("#0F172A")
-        textSize = (9.5f * s).coerceAtLeast(7.0f)
+        textSize = (10.8f * s).coerceAtLeast(7.6f)
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
       }
       val sigMutedPaint = Paint().apply {
         color = Color.parseColor("#475569")
-        textSize = (8.5f * s).coerceAtLeast(6.4f)
+        textSize = (9.5f * s).coerceAtLeast(7.0f)
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
       }
       val sigMutedRightPaint = Paint(sigMutedPaint).apply {
@@ -388,69 +397,76 @@ object ExportManager {
         strokeWidth = 0.9f
       }
 
-      y += 10f * s
-      val sigLineWidth = 145f * s
+      y += 12f * s
+      val sigLineWidth = 155f * s
       val maxLeftWidth = (contentWidth - sigLineWidth - 20f * s).coerceAtLeast(160f)
 
-      canvas.drawText(fitTextToWidth(labels.preparedCertifiedBy, maxLeftWidth, sigLabelPaint), marginX, y + 9f * s, sigLabelPaint)
-      canvas.drawText(fitTextToWidth(ownerDisplayName, maxLeftWidth, sigNamePaint), marginX, y + 20.5f * s, sigNamePaint)
+      canvas.drawText(fitTextToWidth(labels.preparedCertifiedBy, maxLeftWidth, sigLabelPaint), marginX, y + 10f * s, sigLabelPaint)
+      canvas.drawText(fitTextToWidth(ownerDisplayName, maxLeftWidth, sigNamePaint), marginX, y + 23f * s, sigNamePaint)
       if (ownerIdText.isNotEmpty()) {
         canvas.drawText(
           fitTextToWidth("${labels.ownerIdNoLabel} $ownerIdText", maxLeftWidth, sigMutedPaint),
           marginX,
-          y + 31.5f * s,
+          y + 35f * s,
           sigMutedPaint
         )
       }
 
-      val ruleY = y + 19f * s
+      val ruleY = y + 21f * s
       canvas.drawLine(rightX - sigLineWidth, ruleY, rightX, ruleY, sigRulePaint)
-      canvas.drawText(labels.ownerSignatureLabel, rightX, ruleY + 11.5f * s, sigMutedRightPaint)
+      canvas.drawText(labels.ownerSignatureLabel, rightX, ruleY + 12.5f * s, sigMutedRightPaint)
 
-      y += (if (ownerIdText.isNotEmpty()) 36f else 33f) * s
+      y += (if (ownerIdText.isNotEmpty()) 40f else 36f) * s
     }
 
     fun drawStatementSection(type: StatementType, heading: String) {
       drawBusinessHeader(heading)
+      val sectionRows = stats.rows.filter { it.statementType == type }
+      val distinctSecs = sectionRows.map { it.section }.distinct().size
+      val noteCnt = sectionRows.count { it.note.isNotBlank() }
+      val footerH = 100f
+      val availForRows = (pageHeight - 36f - y - footerH).coerceAtLeast(240f)
+      val naturalRowStep = ((availForRows - distinctSecs * 26f - noteCnt * 14f) / sectionRows.size.coerceAtLeast(1))
+        .coerceIn(17.5f, 22.5f)
       var lastSection = ""
-      stats.rows.filter { it.statementType == type }.forEach { r ->
+      sectionRows.forEach { r ->
         if (r.section != lastSection) {
-          ensureSpace(34f, heading)
-          y += 6f
+          ensureSpace(40f, heading)
+          y += 9f
           canvas.drawText(r.section, marginX, y, sectionPaint)
-          y += 14f
+          y += 17f
           lastSection = r.section
         }
-        ensureSpace(20f, heading)
+        ensureSpace(naturalRowStep + 6f, heading)
         val labelPaint = if (r.isTotal) totalPaint else rowPaint
         val amtPaint = if (r.isTotal) totalAmountPaint else amountPaint
-        canvas.drawText(fitTextToWidth(r.label, contentWidth - 115f, labelPaint), marginX + 6f, y, labelPaint)
+        canvas.drawText(fitTextToWidth(r.label, contentWidth - 125f, labelPaint), marginX + 6f, y, labelPaint)
         canvas.drawText(BukuKiraStrings.formatCurrency(workspace.currency, r.amount), rightX, y, amtPaint)
-        y += 14f
+        y += naturalRowStep
         if (r.note.isNotBlank()) {
-          ensureSpace(14f, heading)
+          ensureSpace(16f, heading)
           canvas.drawText(fitTextToWidth(r.note, contentWidth - 16f, subPaint), marginX + 10f, y, subPaint)
-          y += 12f
+          y += 14f
         }
       }
-      ensureSpace(88f, heading)
+      ensureSpace(94f, heading)
       drawOwnerSignatureBlock(1f)
-      y += 8f
+      y += 10f
       canvas.drawLine(marginX, y, rightX, y, linePaint)
       y += 14f
-      drawWrappedText(canvas, labels.disclaimer, marginX, y, contentWidth, 12f, subPaint)
+      drawWrappedText(canvas, labels.disclaimer, marginX, y, contentWidth, 12.5f, subPaint)
     }
 
     fun drawSinglePageBalanceSheet(heading: String) {
       startBlankPage()
       val bsRows = stats.rows.filter { it.statementType == StatementType.BALANCE_SHEET }
-      val bsSubPaint = Paint(subPaint).apply { textSize = 8.5f }
-      val bsSectionPaint = Paint(sectionPaint).apply { textSize = 9.5f }
-      val bsRowPaint = Paint(rowPaint).apply { textSize = 8.8f }
-      val bsTotalPaint = Paint(totalPaint).apply { textSize = 9f }
-      val bsAmtPaint = Paint(amountPaint).apply { textSize = 8.8f }
-      val bsTotalAmtPaint = Paint(totalAmountPaint).apply { textSize = 9f }
-      val bsDisclaimerPaint = Paint(subPaint).apply { textSize = 7.8f }
+      val bsSubPaint = Paint(subPaint).apply { textSize = 9.5f }
+      val bsSectionPaint = Paint(sectionPaint).apply { textSize = 10.8f }
+      val bsRowPaint = Paint(rowPaint).apply { textSize = 10.5f }
+      val bsTotalPaint = Paint(totalPaint).apply { textSize = 10.8f }
+      val bsAmtPaint = Paint(amountPaint).apply { textSize = 10.5f }
+      val bsTotalAmtPaint = Paint(totalAmountPaint).apply { textSize = 10.8f }
+      val bsDisclaimerPaint = Paint(subPaint).apply { textSize = 8.5f }
 
       val hasAddress = workspace.businessAddress.isNotBlank()
       val disclaimerLines = countWrappedLines(labels.disclaimer, contentWidth, bsDisclaimerPaint)
@@ -464,39 +480,39 @@ object ExportManager {
       val scale = layout.scale
 
       if (scale < 1f) {
-        bsRowPaint.textSize = (8.8f * scale).coerceAtLeast(6.8f)
-        bsTotalPaint.textSize = (9f * scale).coerceAtLeast(7f)
-        bsSectionPaint.textSize = (9.5f * scale).coerceAtLeast(7.2f)
+        bsRowPaint.textSize = (10.5f * scale).coerceAtLeast(7.4f)
+        bsTotalPaint.textSize = (10.8f * scale).coerceAtLeast(7.6f)
+        bsSectionPaint.textSize = (10.8f * scale).coerceAtLeast(7.8f)
         bsAmtPaint.textSize = bsRowPaint.textSize
         bsTotalAmtPaint.textSize = bsTotalPaint.textSize
-        bsSubPaint.textSize = (8.5f * scale).coerceAtLeast(6.5f)
-        bsDisclaimerPaint.textSize = (7.8f * scale).coerceAtLeast(6.3f)
+        bsSubPaint.textSize = (9.5f * scale).coerceAtLeast(7.0f)
+        bsDisclaimerPaint.textSize = (8.5f * scale).coerceAtLeast(6.6f)
       }
 
-      val bsTitlePaint = Paint(titlePaint).apply { textSize = 14.5f }
+      val bsTitlePaint = Paint(titlePaint).apply { textSize = 16.5f }
       canvas.drawText(workspace.businessName.ifBlank { "BukuKira" }, marginX, y, bsTitlePaint)
-      y += 14f
+      y += 16f
       val infoLine = buildString {
         if (workspace.businessRegNo.isNotBlank()) append(workspace.businessRegNo).append(" • ")
         if (workspace.ownerName.isNotBlank()) append(workspace.ownerName).append(" • ")
         append("FY ${stats.selectedYear}")
       }
       canvas.drawText(infoLine, marginX, y, bsSubPaint)
-      y += 11f
+      y += 13f
       if (hasAddress) {
         canvas.drawText(fitTextToWidth(workspace.businessAddress, contentWidth, bsSubPaint), marginX, y, bsSubPaint)
-        y += 11f
+        y += 13f
       }
       canvas.drawText(heading, marginX, y + 2f, bsSectionPaint)
-      y += 10f
+      y += 12f
       canvas.drawLine(marginX, y, rightX, y, linePaint)
-      y += 11f * scale
+      y += 13f * scale
 
-      val secGapBefore = 4f * scale
-      val secStepAfter = 12f * scale
-      val rowStep = 13f * scale
-      val noteStep = 10.5f * scale
-      val discLineH = 10f * scale
+      val secGapBefore = 7f * scale
+      val secStepAfter = 14.5f * scale
+      val rowStep = 18.8f * scale
+      val noteStep = 12f * scale
+      val discLineH = 11f * scale
 
       var drawnSection = ""
       bsRows.forEach { r ->
@@ -508,7 +524,7 @@ object ExportManager {
         }
         val lp = if (r.isTotal) bsTotalPaint else bsRowPaint
         val ap = if (r.isTotal) bsTotalAmtPaint else bsAmtPaint
-        canvas.drawText(fitTextToWidth(r.label, contentWidth - 115f, lp), marginX + 6f, y, lp)
+        canvas.drawText(fitTextToWidth(r.label, contentWidth - 125f, lp), marginX + 6f, y, lp)
         canvas.drawText(BukuKiraStrings.formatCurrency(workspace.currency, r.amount), rightX, y, ap)
         y += rowStep
         if (r.note.isNotBlank()) {
@@ -519,9 +535,9 @@ object ExportManager {
 
       drawOwnerSignatureBlock(scale)
 
-      y += 6f * scale
+      y += 8f * scale
       canvas.drawLine(marginX, y, rightX, y, linePaint)
-      y += 10f * scale
+      y += 11f * scale
       drawWrappedText(canvas, labels.disclaimer, marginX, y, contentWidth, discLineH, bsDisclaimerPaint)
     }
 
@@ -686,15 +702,15 @@ object ExportManager {
       }
       if (r.note.isNotBlank()) noteCount++
     }
-    val headerHeight = 14f + 11f + (if (hasAddress) 11f else 0f) + 12f + 11f
-    val signatureHeight = 10f + if (hasOwnerId) 36f else 33f
+    val headerHeight = 16f + 13f + (if (hasAddress) 13f else 0f) + 14f + 13f
+    val signatureHeight = 12f + if (hasOwnerId) 40f else 36f
     val baseBodyHeight =
-      sectionCount * 16f +
-        rows.size * 13f +
-        noteCount * 10.5f +
+      sectionCount * 21.5f +
+        rows.size * 18.8f +
+        noteCount * 12f +
         signatureHeight +
-        16f +
-        disclaimerLineCount * 10f
+        19f +
+        disclaimerLineCount * 11f
     val maxAvailableHeight = pageHeight - 32f - 24f
     val availableBodyHeight = (maxAvailableHeight - headerHeight).coerceAtLeast(180f)
     val scale = min(1f, availableBodyHeight / baseBodyHeight)

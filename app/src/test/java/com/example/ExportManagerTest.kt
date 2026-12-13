@@ -54,17 +54,28 @@ class ExportManagerTest {
       ownerId = "owner_1",
       memberUids = listOf("owner_1"),
       businessName = "Kedai Kopi Maju",
+      ownerName = "Ahmad Ali",
       currency = "RM",
       financialYear = "2026"
     )
     val txs = AccountingCatalog.sampleTransactions("biz_1", "owner_1", listOf("owner_1"))
     val stats = AccountingEngine.computeStatements(txs, BeginningBalances(), mapOf("2026" to 650.0), "2026", LanguageCode.EN)
 
-    val csv = ExportManager.buildCsvReport(ws, txs, stats, LanguageCode.EN)
+    val csv = ExportManager.buildCsvReport(
+      ws,
+      txs,
+      stats,
+      LanguageCode.EN,
+      com.example.model.OwnerPrivateInfo(ownerIdNumber = "880101-01-1234")
+    )
     assertTrue(csv.startsWith("\uFEFF"))
     assertTrue(csv.contains("Kedai Kopi Maju"))
     assertTrue(csv.contains("PROFIT AND LOSS STATEMENT"))
     assertTrue(csv.contains("BALANCED"))
+    assertTrue(csv.contains("Prepared and certified by the owner:"))
+    assertTrue(csv.contains("Ahmad Ali"))
+    assertTrue(csv.contains("880101-01-1234"))
+    assertTrue(csv.contains("Owner's signature"))
   }
 
   @Test
@@ -90,6 +101,7 @@ class ExportManagerTest {
     )
     assertTrue(layout.rowCount >= 20)
     assertTrue(layout.sectionCount >= 4)
+    assertEquals(1f, layout.scale, 0.001f)
     assertTrue(layout.fittedTotalHeight <= layout.maxAvailableHeight)
 
     // Even with heavily inflated disclaimers/notes, scale clamps total height onto 1 A4 page

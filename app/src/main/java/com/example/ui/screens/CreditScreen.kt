@@ -22,13 +22,19 @@ import androidx.compose.material.icons.rounded.AssignmentReturn
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,6 +51,7 @@ import com.example.model.FinancialStats
 import com.example.model.LanguageCode
 import com.example.model.TeamRole
 import com.example.model.TransactionType
+import com.example.ui.theme.CoralError
 import com.example.ui.theme.IndigoAccent
 import com.example.ui.theme.OrangeDarkText
 import com.example.ui.theme.OrangeSoftBg
@@ -84,6 +91,39 @@ fun CreditScreen(
   val totalCreditPurchases = creditTxs
     .filter { it.type == TransactionType.CREDIT_PURCHASE }
     .sumOf { it.amount }
+  var pendingDeleteTx by remember { mutableStateOf<BookkeepingTransaction?>(null) }
+
+  if (pendingDeleteTx != null) {
+    val tx = pendingDeleteTx!!
+    AlertDialog(
+      onDismissRequest = { pendingDeleteTx = null },
+      title = { Text(strings.deleteConfirmTitle) },
+      text = {
+        val details = buildString {
+          append("${tx.date} — ${BukuKiraStrings.formatCurrency(workspace.currency, tx.amount)}")
+          if (!tx.partyName.isNullOrBlank()) append("\n${tx.partyName}")
+          if (tx.note.isNotBlank()) append("\n${tx.note}")
+          append("\n\n${strings.deleteConfirmMessage}")
+        }
+        Text(details)
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            onDeleteTransaction(tx.id)
+            pendingDeleteTx = null
+          }
+        ) {
+          Text(strings.delete, color = CoralError)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { pendingDeleteTx = null }) {
+          Text(strings.cancel)
+        }
+      }
+    )
+  }
 
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
@@ -280,7 +320,7 @@ fun CreditScreen(
           currency = workspace.currency,
           language = language,
           canDelete = canDelete,
-          onDelete = { onDeleteTransaction(tx.id) }
+          onDelete = { pendingDeleteTx = tx }
         )
       }
     }

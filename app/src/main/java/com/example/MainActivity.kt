@@ -1,6 +1,8 @@
 package com.example
 
+import android.app.Activity
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,6 +46,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -125,6 +128,7 @@ fun BukuKiraAppRoot(firestoreDatabaseId: String) {
 
   val signedInUser = currentUser
   if (signedInUser == null) {
+    DoubleBackToExitHandler("Tekan sekali lagi untuk keluar / Press back again to exit")
     AuthScreen(
       isSigningIn = isSigningIn,
       errorMessage = authError,
@@ -211,6 +215,8 @@ private fun AuthenticatedWorkspaceApp(
       if (current.activeWorkspace == null || showOnboardingOverlay) {
         if (showOnboardingOverlay && current.activeWorkspace != null) {
           BackHandler { showOnboardingOverlay = false }
+        } else {
+          DoubleBackToExitHandler(BukuKiraStrings.ui(current.language).pressBackAgainToExit)
         }
         WorkspaceOnboardingScreen(
           defaultOwnerName = userDisplayName,
@@ -239,6 +245,7 @@ private fun AuthenticatedWorkspaceApp(
       val ws = current.activeWorkspace
 
       if (!isBusy && current.accessStatus !is BusinessAccessStatus.Granted) {
+        DoubleBackToExitHandler(BukuKiraStrings.ui(current.language).pressBackAgainToExit)
         BusinessLicenseGateScreen(
           accessStatus = current.accessStatus,
           activeWorkspace = ws,
@@ -256,10 +263,6 @@ private fun AuthenticatedWorkspaceApp(
       }
       val strings = BukuKiraStrings.ui(current.language)
       var currentTab by remember { mutableStateOf(BukuKiraTab.HOME) }
-      if (currentTab != BukuKiraTab.HOME) {
-        BackHandler { currentTab = BukuKiraTab.HOME }
-      }
-
       var txModalInitialType by remember { mutableStateOf<TransactionType?>(null) }
       var creditModalInitialType by remember { mutableStateOf<TransactionType?>(null) }
       var showClosingStockDialog by remember { mutableStateOf(false) }
@@ -268,6 +271,23 @@ private fun AuthenticatedWorkspaceApp(
       var showTeamSheet by remember { mutableStateOf(false) }
       var showLicenceSheet by remember { mutableStateOf(false) }
       var showLanguageDialog by remember { mutableStateOf(false) }
+
+      val anyModalOpen = txModalInitialType != null ||
+        creditModalInitialType != null ||
+        showClosingStockDialog ||
+        showBeginningBalancesSheet ||
+        showSettingsSheet ||
+        showTeamSheet ||
+        showLicenceSheet ||
+        showLanguageDialog
+
+      if (!anyModalOpen) {
+        if (currentTab != BukuKiraTab.HOME) {
+          BackHandler { currentTab = BukuKiraTab.HOME }
+        } else {
+          DoubleBackToExitHandler(strings.pressBackAgainToExit)
+        }
+      }
 
       // SAF launchers (zero storage permission needed)
       val pdfLauncher = rememberLauncherForActivityResult(
@@ -280,7 +300,9 @@ private fun AuthenticatedWorkspaceApp(
         ActivityResultContracts.CreateDocument("text/csv")
       ) { uri ->
         val stats = current.stats
-        if (uri != null && stats != null) vm.exportCsv(uri, ws, current.transactions, stats, current.language)
+        if (uri != null && stats != null) {
+          vm.exportCsv(uri, ws, current.transactions, stats, current.language, current.ownerPrivateInfo)
+        }
       }
       val backupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -329,7 +351,7 @@ private fun AuthenticatedWorkspaceApp(
                   onClick = { showLanguageDialog = true },
                   modifier = Modifier.testTag("top_language_button")
                 ) {
-                  Icon(Icons.Default.Language, contentDescription = "Language", tint = Color.White)
+                  Icon(Icons.Default.Language, contentDescription = strings.languageLabel, tint = Color.White)
                 }
                 IconButton(
                   onClick = { showTeamSheet = true },
@@ -456,7 +478,6 @@ private fun AuthenticatedWorkspaceApp(
                       availableYears = years,
                       language = current.language,
                       currentUserRole = current.currentUserRole,
-                      ownerPrivateInfo = current.ownerPrivateInfo,
                       onSelectYear = vm::setSelectedYear,
                       onOpenClosingStock = { showClosingStockDialog = true },
                       onOpenBeginningBalances = { showBeginningBalancesSheet = true },
@@ -616,6 +637,21 @@ private fun AuthenticatedWorkspaceApp(
           onSelect = vm::setLanguage
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun DoubleBackToExitHandler(exitMessage: String) {
+  val context = LocalContext.current
+  var lastBackPressAt by remember { mutableLongStateOf(0L) }
+  BackHandler {
+    val now = System.currentTimeMillis()
+    if (now - lastBackPressAt <= 2_000L) {
+      (context as? Activity)?.finish()
+    } else {
+      lastBackPressAt = now
+      Toast.makeText(context, exitMessage, Toast.LENGTH_SHORT).show()
     }
   }
 }

@@ -20,11 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.RemoveCircle
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.localization.BukuKiraStrings
 import com.example.model.BookkeepingTransaction
@@ -78,8 +75,15 @@ fun RecordsScreen(
     val tx = pendingDeleteTx!!
     AlertDialog(
       onDismissRequest = { pendingDeleteTx = null },
-      title = { Text(strings.delete) },
-      text = { Text("${tx.date} — ${BukuKiraStrings.formatCurrency(workspace.currency, tx.amount)}\n${tx.note}") },
+      title = { Text(strings.deleteConfirmTitle) },
+      text = {
+        val details = buildString {
+          append("${tx.date} — ${BukuKiraStrings.formatCurrency(workspace.currency, tx.amount)}")
+          if (tx.note.isNotBlank()) append("\n${tx.note}")
+          append("\n\n${strings.deleteConfirmMessage}")
+        }
+        Text(details)
+      },
       confirmButton = {
         TextButton(
           onClick = {
@@ -109,30 +113,26 @@ fun RecordsScreen(
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
       ) {
-        Button(
-          onClick = onOpenMoneyIn,
+        HomeActionBox(
+          modifier = Modifier.weight(1f).testTag("records_quick_in_button"),
+          containerColor = EmeraldPrimary,
+          icon = Icons.Rounded.Add,
+          title = strings.addMoneyIn,
+          subtitle = strings.moneyInSub,
           enabled = isLicenceOperational,
-          shape = RoundedCornerShape(14.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-          modifier = Modifier.weight(1f).height(52.dp).testTag("records_quick_in_button")
-        ) {
-          Icon(Icons.Rounded.AddCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-          Spacer(Modifier.width(6.dp))
-          Text(strings.addMoneyIn, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Button(
-          onClick = onOpenMoneyOut,
+          onClick = onOpenMoneyIn
+        )
+        HomeActionBox(
+          modifier = Modifier.weight(1f).testTag("records_quick_out_button"),
+          containerColor = CoralError,
+          icon = Icons.Rounded.Remove,
+          title = strings.addMoneyOut,
+          subtitle = strings.moneyOutSub,
           enabled = isLicenceOperational,
-          shape = RoundedCornerShape(14.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = CoralError),
-          modifier = Modifier.weight(1f).height(52.dp).testTag("records_quick_out_button")
-        ) {
-          Icon(Icons.Rounded.RemoveCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-          Spacer(Modifier.width(6.dp))
-          Text(strings.addMoneyOut, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+          onClick = onOpenMoneyOut
+        )
       }
 
       OutlinedTextField(
@@ -143,7 +143,7 @@ fun RecordsScreen(
         trailingIcon = {
           if (searchQuery.isNotEmpty()) {
             IconButton(onClick = { onSearchQueryChange("") }) {
-              Icon(Icons.Default.Clear, contentDescription = "Clear search")
+              Icon(Icons.Default.Clear, contentDescription = strings.clearSearchDesc)
             }
           }
         },

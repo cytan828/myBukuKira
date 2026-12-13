@@ -1258,9 +1258,17 @@ button {
   gap: 12px;
 }
 
-@media (max-width: 400px) {
-  .credit-tile-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 380px) {
+  .credit-tile {
+    padding: 13px;
+    min-height: 102px;
+    gap: 8px;
+  }
+  .credit-tile-title {
+    font-size: 14.5px;
+  }
+  .credit-tile-sub {
+    font-size: 11.5px;
   }
 }
 
@@ -1500,6 +1508,17 @@ button {
   }
 }
 
+.bb-section-title {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--emerald);
+  border-bottom: 1.5px solid var(--emerald-border);
+  padding-bottom: 4px;
+  margin-top: 6px;
+}
+
 .divider {
   height: 1px;
   background: var(--border);
@@ -1537,7 +1556,7 @@ button {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 10mm;
+    margin: 9mm 10mm;
   }
   body {
     background: #FFFFFF;
@@ -1559,30 +1578,33 @@ button {
   .print-header {
     border-bottom: 1.5px solid #047857;
     padding-bottom: 6px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .print-biz {
-    font-size: 15.5pt;
+    font-size: 17pt;
     font-weight: 700;
     color: #047857;
+    line-height: 1.18;
   }
   .print-meta {
-    font-size: 9pt;
+    font-size: 9.8pt;
     color: #334155;
+    line-height: 1.3;
   }
   .print-heading {
-    font-size: 11.5pt;
+    font-size: 12.5pt;
     font-weight: 700;
     margin-top: 4px;
   }
   .print-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 9pt;
+    font-size: 10pt;
+    line-height: 1.28;
   }
   .print-table td,
   .print-table th {
-    padding: 3.5px 4px;
+    padding: 4.5px 4px;
     border-bottom: 0.5px solid #E2E8F0;
     vertical-align: top;
     text-align: left;
@@ -1590,7 +1612,7 @@ button {
   .print-table td.col-date,
   .print-table th.col-date {
     white-space: nowrap;
-    width: 72px;
+    width: 80px;
   }
   .print-table td.num,
   .print-table th.num {
@@ -1599,7 +1621,9 @@ button {
     white-space: nowrap;
   }
   .print-sec-row td {
-    padding-top: 8px;
+    padding-top: 9px;
+    padding-bottom: 3px;
+    font-size: 10pt;
     font-weight: 700;
     color: #047857;
     border-bottom: 1px solid #CBD5E1;
@@ -1609,15 +1633,16 @@ button {
     background: #F1F5F9;
   }
   .print-note {
-    font-size: 7.5pt;
+    font-size: 8.5pt;
     color: #475569;
+    line-height: 1.25;
   }
   .print-ledger-block {
     margin-bottom: 14px;
     break-inside: avoid;
   }
   .print-ledger-title {
-    font-size: 10.5pt;
+    font-size: 11pt;
     font-weight: 700;
     margin: 10px 0 4px;
     padding-bottom: 3px;
@@ -1633,8 +1658,9 @@ button {
     margin-top: 10px;
     padding-top: 6px;
     border-top: 1px solid #CBD5E1;
-    font-size: 7.5pt;
+    font-size: 8.5pt;
     color: #475569;
+    line-height: 1.3;
   }
 
   /* Prepared By & Owner Signature Block in PDF */
@@ -1642,7 +1668,7 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    margin-top: 14px;
+    margin-top: 16px;
     padding-top: 6px;
     gap: 20px;
     break-inside: avoid;
@@ -1653,17 +1679,17 @@ button {
     gap: 2px;
   }
   .print-sign-label {
-    font-size: 8.5pt;
+    font-size: 9.5pt;
     font-weight: 700;
     color: #1E293B;
   }
   .print-sign-name {
-    font-size: 9.5pt;
+    font-size: 10.5pt;
     font-weight: 800;
     color: #0F172A;
   }
   .print-sign-id {
-    font-size: 8.5pt;
+    font-size: 9.5pt;
     color: #64748B;
   }
   .print-sign-right {
@@ -1671,77 +1697,81 @@ button {
     flex-direction: column;
     align-items: flex-end;
     gap: 4px;
-    padding-top: 20px;
+    padding-top: 22px;
   }
   .print-sign-line {
-    width: 145px;
+    width: 155px;
     border-top: 1px solid #CBD5E1;
   }
   .print-sign-caption {
-    font-size: 8.5pt;
+    font-size: 9.5pt;
     color: #64748B;
   }
 
-  /* Force Balance Sheet to stay strictly on ONE A4 page */
+  /* Profit & Loss Statement: comfortable large font filling one whole A4 page */
+  .print-page-pnl {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .print-page-pnl .print-table {
+    font-size: 10.8pt;
+    line-height: 1.3;
+  }
+  .print-page-pnl .print-table td {
+    padding: 5.2px 4px;
+  }
+  .print-page-pnl .print-sec-row td {
+    padding-top: 11px;
+    padding-bottom: 4px;
+    font-size: 10.5pt;
+  }
+  .print-page-pnl .print-total-row td {
+    padding: 5.5px 4px;
+  }
+  .print-page-pnl .print-sign-block {
+    margin-top: 20px;
+  }
+
+  /* Balance Sheet: full readable font size without shrinking, filling one whole A4 page */
   .print-page-bs {
     page-break-inside: avoid;
     break-inside: avoid;
   }
   .print-page-bs .print-header {
-    padding-bottom: 4px;
-    margin-bottom: 5px;
-  }
-  .print-page-bs .print-biz {
-    font-size: 13.5pt;
-    line-height: 1.15;
-  }
-  .print-page-bs .print-meta {
-    font-size: 8pt;
-    line-height: 1.2;
-  }
-  .print-page-bs .print-heading {
-    font-size: 10pt;
-    margin-top: 2px;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
   }
   .print-page-bs .print-table {
-    font-size: 8pt;
-    line-height: 1.18;
+    font-size: 10.5pt;
+    line-height: 1.24;
   }
   .print-page-bs .print-table td,
   .print-page-bs .print-table th {
-    padding: 1.8px 4px;
+    padding: 3.9px 4px;
   }
   .print-page-bs .print-sec-row td {
-    padding-top: 4px;
-    padding-bottom: 1.5px;
-    font-size: 8pt;
+    padding-top: 8px;
+    padding-bottom: 2.5px;
+    font-size: 10.2pt;
   }
   .print-page-bs .print-total-row td {
-    padding: 2px 4px;
+    padding: 4.2px 4px;
   }
   .print-page-bs .print-note {
-    font-size: 7pt;
-    line-height: 1.15;
+    font-size: 8.5pt;
+    line-height: 1.2;
   }
   .print-page-bs .print-sign-block {
-    margin-top: 8px;
-    padding-top: 2px;
-  }
-  .print-page-bs .print-sign-label,
-  .print-page-bs .print-sign-id,
-  .print-page-bs .print-sign-caption {
-    font-size: 7.5pt;
-  }
-  .print-page-bs .print-sign-name {
-    font-size: 8.5pt;
+    margin-top: 12px;
+    padding-top: 4px;
   }
   .print-page-bs .print-sign-right {
-    padding-top: 14px;
+    padding-top: 18px;
   }
   .print-page-bs .print-disclaimer {
-    margin-top: 6px;
-    padding-top: 4px;
-    font-size: 7pt;
-    line-height: 1.2;
+    margin-top: 8px;
+    padding-top: 5px;
+    font-size: 8.2pt;
+    line-height: 1.25;
   }
 }

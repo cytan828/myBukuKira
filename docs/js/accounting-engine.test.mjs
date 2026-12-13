@@ -148,9 +148,13 @@ test('export-utils JSON v2 backup round-trip, CSV BOM, and XSS escaping', () => 
   assert.equal(parsed.closingStockByYear['2026'], 650.0);
 
   const stats = computeStatements(txs, ws.beginningBalances, ws.closingStockByYear, '2026', 'ms');
-  const csv = buildCsvReport(ws, txs, stats, 'ms');
+  const csv = buildCsvReport(ws, txs, stats, 'ms', { ownerIdNumber: '850214-02-5431' });
   assert.ok(csv.startsWith('\uFEFF'));
   assert.ok(csv.includes('Jualan Tunai'));
+  assert.ok(csv.includes('Disediakan dan disahkan oleh pemilik:'));
+  assert.ok(csv.includes('Ali'));
+  assert.ok(csv.includes('850214-02-5431'));
+  assert.ok(csv.includes('Tandatangan pemilik'));
 
   const printHtml = buildPrintableHtml(ws, stats, 'ms', { ownerIdNumber: '850214-02-5431' });
   assert.ok(printHtml.includes('Kedai &lt;Test&gt; &amp; Co'));
@@ -175,6 +179,28 @@ test('export-utils JSON v2 backup round-trip, CSV BOM, and XSS escaping', () => 
   approx(bankEntries[2].balance, 6800.0);
   approx(bankEntries[3].balance, 5600.0);
   approx(bankEntries[4].balance, 5300.0);
+});
+
+test('generalLedger orders accounts ascending by Assets, Liabilities, Equity, Revenue, Expenses', () => {
+  const txs = [
+    { id: '1', businessId: 'b', createdByUid: 'u', memberUids: ['u'], date: '2026-01-01', type: 'IN', categoryId: 'owner_capital', method: 'BANK', amount: 5000.0, note: 'Modal' },
+    { id: '2', businessId: 'b', createdByUid: 'u', memberUids: ['u'], date: '2026-01-05', type: 'OUT', categoryId: 'rent_utilities', method: 'BANK', amount: 400.0, note: 'Sewa' },
+    { id: '3', businessId: 'b', createdByUid: 'u', memberUids: ['u'], date: '2026-01-10', type: 'CREDIT_SALE', categoryId: 'credit_sale', method: 'CREDIT', amount: 1000.0, note: 'Inv 1' },
+    { id: '4', businessId: 'b', createdByUid: 'u', memberUids: ['u'], date: '2026-01-15', type: 'CREDIT_PURCHASE', categoryId: 'credit_purchase', method: 'CREDIT', amount: 600.0, note: 'Bill 1' },
+    { id: '5', businessId: 'b', createdByUid: 'u', memberUids: ['u'], date: '2026-01-20', type: 'IN', categoryId: 'sales_goods', method: 'CASH', amount: 300.0, note: 'Tunai' }
+  ];
+  const stats = computeStatements(txs, defaultBeginningBalances(), {}, '2026', 'en');
+  assert.deepEqual(Object.keys(stats.ledgers), [
+    'Bank',
+    'Cash',
+    'Trade receivables',
+    'Trade payables',
+    'Capital',
+    'Cash Sales',
+    'Credit Sales',
+    'Purchases',
+    'Rent / lease'
+  ]);
 });
 
 test('license-gate enforces key match, expiry, device slots, and Web device registration', () => {

@@ -168,7 +168,13 @@ export function parseJsonBackup(rawJson, businessId, uid, memberUids) {
 /**
  * Generates UTF-8 BOM CSV compatible with Microsoft Excel, matching `ExportManager.buildCsvReport`.
  */
-export function buildCsvReport(workspace, transactions = [], stats, lang = 'ms') {
+export function buildCsvReport(
+  workspace,
+  transactions = [],
+  stats,
+  lang = 'ms',
+  ownerPrivateInfo = null
+) {
   const labels = statementLabels(lang);
   const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
@@ -225,6 +231,14 @@ export function buildCsvReport(workspace, transactions = [], stats, lang = 'ms')
         .join(',')
     );
   });
+  lines.push('');
+  const ownerDisplayName = String(workspace.ownerName || '').trim() || '-';
+  const ownerIdText = String(ownerPrivateInfo?.ownerIdNumber || '').trim();
+  lines.push(`${csvCell(labels.preparedCertifiedBy)},${csvCell(ownerDisplayName)}`);
+  if (ownerIdText) {
+    lines.push(`${csvCell(labels.ownerIdNoLabel)},${csvCell(ownerIdText)}`);
+  }
+  lines.push(`${csvCell(labels.ownerSignatureLabel)},${csvCell('________________________')}`);
   lines.push('');
   lines.push(csvCell(labels.disclaimer));
 
@@ -284,7 +298,8 @@ export function buildPrintableHtml(workspace, stats, lang = 'ms', ownerPrivateIn
       })
       .join('');
 
-    const pageClass = type === 'BALANCE_SHEET' ? 'print-page print-page-bs' : 'print-page';
+    const pageClass =
+      type === 'BALANCE_SHEET' ? 'print-page print-page-bs' : 'print-page print-page-pnl';
     return `
       <section class="${pageClass}">
         <div class="print-header">
