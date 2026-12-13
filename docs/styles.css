@@ -668,7 +668,8 @@ button {
 
 .ledger-table {
   width: 100%;
-  min-width: 480px;
+  min-width: 520px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 13px;
 }
@@ -679,6 +680,7 @@ button {
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: break-word;
 }
 
 .ledger-table th {
@@ -691,13 +693,14 @@ button {
 .ledger-table td.ledger-date,
 .ledger-table th.ledger-date {
   white-space: nowrap;
-  width: 96px;
+  width: 92px;
 }
 
 .ledger-table th.num,
 .ledger-table td.num {
   text-align: right;
   white-space: nowrap;
+  width: 86px;
 }
 
 .ledger-table td.ledger-bal {
@@ -1648,6 +1651,24 @@ button {
     padding-bottom: 3px;
     border-bottom: 1.5px solid #0F172A;
     color: #0F172A;
+  }
+  .print-ledger-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .print-ledger-table th,
+  .print-ledger-table td {
+    overflow-wrap: break-word;
+  }
+  .print-ledger-table th.col-date,
+  .print-ledger-table td.col-date {
+    width: 78px;
+    white-space: nowrap;
+  }
+  .print-ledger-table th.num,
+  .print-ledger-table td.num {
+    width: 86px;
+    white-space: nowrap;
   }
   .print-ledger-table th {
     font-weight: 700;

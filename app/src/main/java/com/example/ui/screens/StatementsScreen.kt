@@ -327,10 +327,10 @@ fun StatementsScreen(
                   )
                   HorizontalDivider(thickness = 1.5.dp, color = MaterialTheme.colorScheme.onSurface)
                   BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val tableWidth = if (maxWidth >= 460.dp) maxWidth else 460.dp
+                    val tableWidth = if (maxWidth >= 464.dp) maxWidth else 464.dp
                     Column(
                       modifier = Modifier
-                        .let { if (maxWidth < 460.dp) it.horizontalScroll(scrollState) else it }
+                        .let { if (maxWidth < 464.dp) it.horizontalScroll(scrollState) else it }
                         .width(tableWidth),
                       verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -356,7 +356,7 @@ fun StatementsScreen(
                           text = labels.ledgerColDebit,
                           style = MaterialTheme.typography.labelSmall,
                           fontWeight = FontWeight.Bold,
-                          modifier = Modifier.width(74.dp),
+                          modifier = Modifier.width(76.dp),
                           textAlign = TextAlign.End,
                           color = MaterialTheme.colorScheme.onSurface
                         )
@@ -364,7 +364,7 @@ fun StatementsScreen(
                           text = labels.ledgerColCredit,
                           style = MaterialTheme.typography.labelSmall,
                           fontWeight = FontWeight.Bold,
-                          modifier = Modifier.width(74.dp),
+                          modifier = Modifier.width(76.dp),
                           textAlign = TextAlign.End,
                           color = MaterialTheme.colorScheme.onSurface
                         )
@@ -372,7 +372,7 @@ fun StatementsScreen(
                           text = labels.ledgerColBalance,
                           style = MaterialTheme.typography.labelSmall,
                           fontWeight = FontWeight.Bold,
-                          modifier = Modifier.width(80.dp),
+                          modifier = Modifier.width(76.dp),
                           textAlign = TextAlign.End,
                           color = MaterialTheme.colorScheme.onSurface
                         )
@@ -403,7 +403,7 @@ fun StatementsScreen(
                             style = TabularAmountStyle.merge(MaterialTheme.typography.bodySmall).copy(fontSize = 11.5.sp),
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.width(74.dp),
+                            modifier = Modifier.width(76.dp),
                             textAlign = TextAlign.End
                           )
                           Text(
@@ -411,7 +411,7 @@ fun StatementsScreen(
                             style = TabularAmountStyle.merge(MaterialTheme.typography.bodySmall).copy(fontSize = 11.5.sp),
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.width(74.dp),
+                            modifier = Modifier.width(76.dp),
                             textAlign = TextAlign.End
                           )
                           Text(
@@ -419,7 +419,7 @@ fun StatementsScreen(
                             style = TabularAmountStyle.merge(MaterialTheme.typography.bodySmall).copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.width(80.dp),
+                            modifier = Modifier.width(76.dp),
                             textAlign = TextAlign.End
                           )
                         }
@@ -429,10 +429,10 @@ fun StatementsScreen(
                         modifier = Modifier
                           .fillMaxWidth()
                           .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
-                          .padding(vertical = 6.dp, horizontal = 4.dp),
+                          .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                       ) {
-                        Spacer(Modifier.width(74.dp))
+                        Spacer(Modifier.width(78.dp))
                         Text(
                           text = labels.ledgerTotal,
                           style = MaterialTheme.typography.labelMedium,
@@ -444,7 +444,7 @@ fun StatementsScreen(
                           style = TabularAmountStyle.merge(MaterialTheme.typography.labelSmall).copy(fontWeight = FontWeight.Bold),
                           maxLines = 1,
                           softWrap = false,
-                          modifier = Modifier.width(74.dp),
+                          modifier = Modifier.width(76.dp),
                           textAlign = TextAlign.End
                         )
                         Text(
@@ -452,7 +452,7 @@ fun StatementsScreen(
                           style = TabularAmountStyle.merge(MaterialTheme.typography.labelSmall).copy(fontWeight = FontWeight.Bold),
                           maxLines = 1,
                           softWrap = false,
-                          modifier = Modifier.width(74.dp),
+                          modifier = Modifier.width(76.dp),
                           textAlign = TextAlign.End
                         )
                         Text(
